@@ -930,6 +930,22 @@
         "summary": "typecheck and specs check clean; a build lays /charter-release from the built-in charter; test/releasing-charters.test.ts holds its scenarios, 5 to 10 added on 2026-11-20 (the install-all line naming each authored charter, the old markers refused, a README holding no section given it at its end, an installed charter that does not build refusing the release, named, one marker alone or the two out of order refused, the changelog kept in .cw/CHANGELOG.md and linked); test/configuring-a-repository.test.ts and test/pulling-a-charter.test.ts hold scenario 3; pnpm test 1151/1151 on 011-vendor-development",
         "date": "2026-11-20"
       }
+    },
+    {
+      "id": "CORE Story 73",
+      "title": "Work every story of a plan to the end with `cw work`",
+      "dependsOn": [],
+      "evidence": {
+        "summary": "cw work runs each ready story in its own claude session until it lands on the start branch or stops; pnpm test 1176/1176.",
+        "date": "2026-12-10"
+      }
+    },
+    {
+      "id": "CORE Story 74",
+      "title": "Hand a request over and have it worked to the end with `/cw-work-to-dead`",
+      "dependsOn": [
+        "CORE Story 73"
+      ]
     }
   ]
 }

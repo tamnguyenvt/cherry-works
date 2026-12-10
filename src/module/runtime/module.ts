@@ -9,6 +9,8 @@ export type { ForRunningCharter, RuntimeSettings } from "./app/port/in/running-c
 export { RuntimeDTOs } from "./app/port/in/runtime.dto.js";
 export type { ForKeepingWorktrees } from "./app/port/out/keeping-worktrees.port.js";
 export type { ForLoadingSessionAnalysis } from "./app/port/out/loading-session-analysis.port.js";
+export { type ForLoadingWorkPlans, RawWorkPlan } from "./app/port/out/loading-work-plans.port.js";
+export type { ForReadingGitHistory } from "./app/port/out/reading-git-history.port.js";
 export {
   AdapterFault,
   type Answer,
@@ -16,6 +18,7 @@ export {
   type ForRunningAgentCli,
   type PromptUsage,
 } from "./app/port/out/running-agent-cli.port.js";
+export type { AgentSessionEnd, ForRunningAgentSessions } from "./app/port/out/running-agent-sessions.port.js";
 export type {
   ForRunningPromptfoo,
   PromptfooAssertion,

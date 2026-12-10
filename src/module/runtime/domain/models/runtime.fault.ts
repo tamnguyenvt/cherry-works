@@ -55,3 +55,20 @@ export class UnchosenEvaluationAgentFault extends DomainFault {}
 /** An evaluation in a repository that chose several agents and named none
  *  (EVAL-FR-033). */
 export class UnnamedEvaluationAgentFault extends DomainFault {}
+
+/** A plan to work that is not there (CORE-FR-254). */
+export class MissingPlanFault extends ApplicationFault {}
+
+/** A plan to work that does not read as one (CORE-FR-254). */
+export class UnreadablePlanFault extends DomainFault {}
+
+/** A plan worked in a repository whose charter holds no `/sdd-implement` or
+ *  no `/sdd-finish` (CORE-FR-254). */
+export class MissingWorkPlaybookFault extends ApplicationFault {}
+
+/** A plan with stories not done of which none can be built (CORE-FR-254). */
+export class NoReadyStoryFault extends ApplicationFault {}
+
+/** A plan worked where no branch is checked out to land its stories on
+ *  (CORE-FR-254). */
+export class MissingWorkBranchFault extends ApplicationFault {}

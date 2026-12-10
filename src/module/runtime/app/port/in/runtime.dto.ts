@@ -151,6 +151,30 @@ const MainContextSchema = dto(
   }),
 );
 
+/** How one story of a plan came out of `cw work`: done, not started, or
+ *  stopped, and why its session stopped where it did (CORE-FR-252,
+ *  CORE-FR-253). */
+const WorkStoryReportSchema = dto(
+  "WorkStoryReport",
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    state: z.enum(["done", "notStarted", "stopped"]),
+    stopReason: z.string().optional(),
+  }),
+);
+
+/** One run of `cw work` over a plan: each of its stories as it came out, and
+ *  whether every one is done (CORE-FR-253). */
+const WorkRunReportSchema = dto(
+  "WorkRunReport",
+  z.object({
+    planPath: z.string(),
+    isEveryStoryDone: z.boolean(),
+    workStoryReports: z.array(WorkStoryReportSchema).readonly(),
+  }),
+);
+
 /** Every schema of this module's DTOs, under its name — the name it carries
  *  as `type` — in alphabetical order. */
 export const RuntimeDTOs = groupByType(
@@ -163,6 +187,8 @@ export const RuntimeDTOs = groupByType(
   SessionReviewOutcomeSchema,
   SessionSummarySchema,
   ToolAnswerSchema,
+  WorkRunReportSchema,
+  WorkStoryReportSchema,
 );
 
 /** Every DTO's type, under its name: what its schema infers. */
@@ -176,4 +202,6 @@ export namespace RuntimeDTOs {
   export type SessionReviewOutcome = z.infer<typeof RuntimeDTOs.SessionReviewOutcome>;
   export type SessionSummary = z.infer<typeof RuntimeDTOs.SessionSummary>;
   export type ToolAnswer = z.infer<typeof RuntimeDTOs.ToolAnswer>;
+  export type WorkRunReport = z.infer<typeof RuntimeDTOs.WorkRunReport>;
+  export type WorkStoryReport = z.infer<typeof RuntimeDTOs.WorkStoryReport>;
 }

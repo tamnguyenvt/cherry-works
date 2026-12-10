@@ -12,7 +12,10 @@ import { InMemoryTokenCounter } from "../src/module/charter/infra/in-memory/in-m
 import { LocalRepoManipulator } from "../src/module/charter/infra/local-repo-manipulator.adapter.js";
 import { composeApplications, composeEngine, type EngineAdapters } from "../src/module/composition.js";
 import { FileSessionAnalysisRepository } from "../src/module/runtime/infra/file-session-analysis.repository.js";
+import { FileWorkPlanRepository } from "../src/module/runtime/infra/file-work-plan.repository.js";
 import { InMemoryAgentCli } from "../src/module/runtime/infra/in-memory/in-memory-agent-cli.adapter.js";
+import { InMemoryAgentSessions } from "../src/module/runtime/infra/in-memory/in-memory-agent-sessions.adapter.js";
+import { InMemoryGitHistory } from "../src/module/runtime/infra/in-memory/in-memory-git-history.adapter.js";
 import { InMemoryPromptfoo } from "../src/module/runtime/infra/in-memory/in-memory-promptfoo.adapter.js";
 import { InMemoryShellCommands } from "../src/module/runtime/infra/in-memory/in-memory-shell-commands.adapter.js";
 import { InMemoryWorktrees } from "../src/module/runtime/infra/in-memory/in-memory-worktrees.adapter.js";
@@ -63,6 +66,8 @@ function adaptersInMemory(files: Readonly<Record<string, string>>) {
     mcpServerCaller: new InMemoryMcpServers(),
     clock: new InMemoryClock(new Date("2026-11-18T00:00:00Z")),
     promptfooRunner: new InMemoryPromptfoo(),
+    agentSessionRunner: new InMemoryAgentSessions(() => ({ lastMessageText: "" })),
+    gitHistoryReader: new InMemoryGitHistory(),
   };
 }
 
@@ -76,6 +81,7 @@ function pluginsInMemory(adapters: ReturnType<typeof adaptersInMemory>): EngineA
       codex: { projection: new CodexProjection(adapters.fileReader), agentCli: new InMemoryAgentCli() },
     },
     charterRepository: new FileCharterRepository(adapters.fileReader, adapters.fileWriter, adapters.sourceFetcher),
+    workPlanRepository: new FileWorkPlanRepository(adapters.fileReader),
     sessionAnalysisRepository: new FileSessionAnalysisRepository(
       (rootFolder) => new InMemoryFileReaders({}, rootFolder),
       repoFolder,

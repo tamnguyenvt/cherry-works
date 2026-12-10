@@ -2,7 +2,7 @@
 
 **Created**: 2026-08-30
 
-**Updated**: 2026-11-20
+**Updated**: 2026-12-10
 
 **Input**: User descriptions: "Build the Cherry Works charter and its charter engine — a shared policy repository holding the charter, and an engine with a `cw` CLI that resolves and applies it." Then: "The charter portal: a graphical interface over one repository's charter, driving the charter engine." Then: "Implement a cherry skill so a coding agent authors charter primitives, without typing them by hand." Then: "Phase 003: publish to npm…" Then: "The catalogue must not send an agent into the charter: build every primitive into the compiled output and point there." Then: "Phase 005: let every primitive point at the knowledge that lives outside the repository … reached through MCP, each developer signed in as themselves, and served to the agent through one `cw` server." Then: "Phase 006: … Add two kinds, `template` and `script` …; every `template:<id>` and `script:<id>` is written as the path to that file." Then: "Phase 007: drop the `{kind}-` prefix …, so a skill is invoked as `/<id>`." Then: "Drop the identity altogether: an id is unique, so it is what a primitive is known by." Then: "A skill or a playbook that is only a step of another should not be offered as a command the user types…" Then: "Let the hooks go through … `cw sensor run <signal>` …" Then: "`cw vendor add mattpocock/skills --skill=grill-me`: a source holding a charter is installed as a charter; otherwise its `SKILL.md` are … converted into skills of the charter." Then: "`cw vendor inject` … writes what it takes straight into the repository's own charter. A source may gather many charters under `charters/` …" Then: "Git is only how a vendor source is fetched … carry binary assets whole, so the engine can be published for tools with no git and no disk." Then: "Delete the directory too if it is empty." Then: "Use the repository's own git config." Then: "Accept the quality-pass repair stories…" Then: "Make it modular…" Then: "Drop the modules…" Then: "Everything in the domain is a class…" Then: "Nothing inside the engine knows the repository's path…" Then: "… `.cw/` holds the charter (primitives, tests, eval cases, vendors), the output and the log. … A repository laid out the old way is refused, and the authoring skill moves it." Then: "Gather everything of the charter into one charter repository…" Then: "Split the engine into two modules … each adapter replaceable where the engine is composed, the engine never." Then: "The two modules are charter and runtime…" Then: "Hand the engine its adapters, one for every way out — each agent's projection and command line, the charter's store and the rest — the engine's own by default, any of it written anew." Then: "Export only what a tool needs of the engine: compose it handing only the adapters it replaces; keep the charter's store and the agents' projections and command lines out of the package's contract for now." Then: "Keep [SDK-FR-020](spec-sdk.md#sdk-fr-020): export `cw`'s own adapters for a tool to extend." Then: "Keep each compiled entry's path inside the output: the catalogue is written from it." Then: "When no agent is chosen, stop and ask." Then: "Repair what the quality pass of [CORE Story 55](#core-story-55---quality-cross-check-of-sdk-story-8-core-story-53-sdk-story-10-core-story-56-eval-story-9-priority-p3) found: prove every Done scenario a test misses, make each test say what its scenario says, keep the engine to its naming guides, and say each thing in one term, as behaviour." Then: "Repair what the next quality pass found: `cw context` estimates with no agent named, `cw context --agent=<agent>` counts exactly beside the estimate, and `--exact` is dropped; the architecture map names every operation the engine asks of what is outside it; every value naming an agent is named for it; the place an author edits the charter is always the one its store says, and no agent's files are told cw's own layout." Then: "Fix what the old hand-over notes left: names the guides refuse, code nothing uses, tests and guards that could not fail, and docs behind the code." Then: "`cw sensor run` has no default agent: with none named, it runs only the sensors kept for no agent." Then: "Bring the engine's source to the charter's coding rules, as the code smell assessment of 2026-11-14 found it, the product behaving as before; leave the tests and the scripts as they are, and make every installed vendor in the engine, whichever store keeps it, though the package's contract changes." Then: "Gather every code smell fix into one branch: too many stories; a task that is not a feature is a fix named for what it fixes, never a numbered story." Then: "Make `cw` print in colour and with more structure; let `--json` print the answer made for the caller as plain data, with no colour; name the commands that run what was built `cw run mcp`, `cw run sensor` and `cw run portal`, the old names deprecated and moved off by a build, and list the help in two sections, authoring and running; in the portal, make mentioning another primitive with `[[` easy; change no contract." Then: "`cw list` groups the primitives by kind." Then: "Fix everything the quality pass of 2026-11-19 found." Then: "Show a current and a stable version in the README, and keep a release from becoming what a plain install takes until it is marked stable."
 
@@ -101,9 +101,19 @@ A single charter root covering design, planning and implementation at once has t
 - Q: Does `cw list --min` group them too? → A: Yes, under the same headings, each primitive still on one line.
 - Q: How is each heading written? → A: The kind in the plural, capitalised, as the other headings are: `Guides`, `Skills`, `Sensors`.
 
+### Session 2026-12-08
+
+- Q: Which folder does `/cw-work-to-dead <prompt>` make? → A: The one the developer names: it asks them where to keep it before anything is written.
+- Q: When does `cw work` count a story done? → A: When its spec marks it `**Status**: Done`, `plan.json` holds its evidence, and its branch has landed in the phase branch as `/sdd-finish` lands it.
+- Q: How much does each Claude session `cw work` starts take? → A: One story, the next ready in `plan.json` order: `/sdd-implement` of that story, then `/sdd-finish`; when it stops, `cw work` checks it and starts a fresh session for the next.
+- Q: When is the developer asked anything? → A: Only in the conversation `/cw-work-to-dead` holds with them, to plan and clarify: what is asked there is enough. No session `cw work` starts asks them anything; each takes every gate as accepted and settles every `q` by its recommendation, writing it to the story's handoff note.
+- Q: What does `cw work` do when a session stops and its story is not done — a dangerous command refused, a check still failing after three attempts? → A: It stops the whole run at once, starting no other session, and names the story and why it stopped.
+- Q: What may a session `cw work` starts do that the charter would otherwise ask first? → A: Delete a file inside the project and push without force, as the `sdd` charter allows once its source allows it; every other dangerous action is refused as before, which stops the run. Superseded by the assumption on dangerous actions (sdd-charter 9156524).
+- Q: What does `cw work` do when a session stops while its subagents still run, and how is the developer told? → A: A session is over only once every subagent it started has stopped; only then is its story checked. Nothing notifies the developer: `cw work` answers once, when it ends.
+
 ## User Scenarios & Testing *(mandatory)*
 
-Stories 1 to 4 are the charter and its engine, Stories 5 to 9 the portal, Stories 10 to 12 agent authoring, Stories 13 to 15 distribution, [CORE Story 16](#core-story-16---open-every-primitive-as-it-was-compiled-priority-p1) the charter compiled for an agent to open, Stories 17 to 20 knowledge reached through MCP, Stories 21 to 25 the files an agent runs and fills, and how a primitive, its assets and the names in it are kept, [CORE Story 26](#core-story-26---invoke-a-skill-by-its-id-alone-priority-p2) the names an agent is given, [CORE Story 27](#core-story-27---name-every-primitive-by-its-id-alone-priority-p1) the name a primitive is known by, Stories 28 to 38 skills, sensors, charter sources and assets, Stories 39 to 43 quality cross-checks and their repairs, Stories 44 to 52 the engine as stores, projections and two parts an integrator composes, Stories 53 and 56 repairs of Story 43's pass, Story 55 the cross-check of those repairs, [CORE Story 57](#core-story-57---read-every-value-of-the-charters-rules-by-what-it-holds-priority-p2) the charter's rules brought to the naming rule, Stories 67 to 70 `cw`'s answers laid out and as data, its commands split into authoring and running, and the portal's mentions, [CORE Story 71](#core-story-71---quality-cross-check-of-core-story-57-core-story-67-core-story-68-core-story-69-core-story-70-priority-p3) the cross-check of those five, and [CORE Story 72](#core-story-72---read-the-charter-grouped-by-kind-in-cw-list-priority-p2) `cw list` grouped by kind. A story's priority ranks it among the stories of its own part of the product.
+Stories 1 to 4 are the charter and its engine, Stories 5 to 9 the portal, Stories 10 to 12 agent authoring, Stories 13 to 15 distribution, [CORE Story 16](#core-story-16---open-every-primitive-as-it-was-compiled-priority-p1) the charter compiled for an agent to open, Stories 17 to 20 knowledge reached through MCP, Stories 21 to 25 the files an agent runs and fills, and how a primitive, its assets and the names in it are kept, [CORE Story 26](#core-story-26---invoke-a-skill-by-its-id-alone-priority-p2) the names an agent is given, [CORE Story 27](#core-story-27---name-every-primitive-by-its-id-alone-priority-p1) the name a primitive is known by, Stories 28 to 38 skills, sensors, charter sources and assets, Stories 39 to 43 quality cross-checks and their repairs, Stories 44 to 52 the engine as stores, projections and two parts an integrator composes, Stories 53 and 56 repairs of Story 43's pass, Story 55 the cross-check of those repairs, [CORE Story 57](#core-story-57---read-every-value-of-the-charters-rules-by-what-it-holds-priority-p2) the charter's rules brought to the naming rule, Stories 67 to 70 `cw`'s answers laid out and as data, its commands split into authoring and running, and the portal's mentions, [CORE Story 71](#core-story-71---quality-cross-check-of-core-story-57-core-story-67-core-story-68-core-story-69-core-story-70-priority-p3) the cross-check of those five, [CORE Story 72](#core-story-72---read-the-charter-grouped-by-kind-in-cw-list-priority-p2) `cw list` grouped by kind, [CORE Story 73](#core-story-73---work-every-story-of-a-plan-to-the-end-with-cw-work-priority-p1) every story of a plan worked to the end by `cw work`, and [CORE Story 74](#core-story-74---hand-a-request-over-and-have-it-worked-to-the-end-with-cw-work-to-dead-priority-p1) `/cw-work-to-dead` from a request to a plan worked to the end. A story's priority ranks it among the stories of its own part of the product.
 
 ### CORE Story 1 - Author a charter and put the agent under it (Priority: P1)
 
@@ -1338,6 +1348,50 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 
 ---
 
+### CORE Story 73 - Work every story of a plan to the end with `cw work` (Priority: P1)
+
+**Status**: Done
+
+A developer has a plan whose stories are written and clarified, and wants them built without sitting by. Before this, they started each story by hand, answered its gates, finished it, and started the next. They run `cw work` on the plan's `plan.json` and leave. It starts a fresh Claude session for the next story ready, which implements and finishes it asking no one; once that session and every subagent it started have stopped, `cw work` checks that the story is done, and starts the next, until every story is done. Where a session stops and its story is not done, the whole run stops there, and `cw work` says which story and why. Nothing notifies the developer while it runs: `cw work` answers once, when it ends.
+
+**Why this priority**: Every story of a plan already carries what it needs to be built; a developer kept beside the agent only to say yes is the slowest part of the work.
+
+**Independent Test**: In a repository set up for spec-driven development, with a plan of two stories Todo, the second depending on the first, run `cw work` on its `plan.json` and touch nothing. Confirm both stories end `Done`, with their evidence, landed where `/sdd-finish` lands them, one after the other, that no question was put to the terminal, and that `cw work` answered once, naming both done, and exited 0. Then make the second story's check fail every time and run it again on a fresh copy: it stops after the first story, starts no other session, names the second story and why it stopped, and exits with a fault status.
+
+**Acceptance Scenarios**:
+
+1. **Given** a plan whose stories are not all done, **When** the developer runs `cw work` on its `plan.json`, **Then** it starts one fresh Claude session for the first story ready in the plan's order, given that story to implement and then finish ([CORE-FR-248](#core-fr-248)).
+2. **Given** a session that has stopped while a subagent it started still runs, **When** `cw work` is told the session stopped, **Then** it checks nothing and starts nothing until that subagent has stopped too ([CORE-FR-249](#core-fr-249), [CORE-SC-079](#core-sc-079)).
+3. **Given** a session over, **When** its story's spec marks it `Done`, the plan holds its evidence and its branch has landed where `/sdd-finish` lands it, **Then** `cw work` starts a fresh session for the next story ready, and so on until every story of the plan is done ([CORE-FR-248](#core-fr-248), [CORE-FR-250](#core-fr-250)).
+4. **Given** a session over whose story's spec marks it `Done` but whose branch has not landed where `/sdd-finish` lands it, **When** `cw work` checks it, **Then** the story is not done ([CORE-FR-250](#core-fr-250)).
+5. **Given** a session that reaches a gate or a `q`, **When** it runs under `cw work`, **Then** it takes the gate as accepted and settles the `q` by its recommendation, writing it to the story's handoff note, and nothing is asked at the terminal ([CORE-FR-251](#core-fr-251), [CORE-SC-078](#core-sc-078)).
+6. **Given** a session over whose story is not done, **When** `cw work` checks it, **Then** it starts no other session, names that story and why the session stopped, and exits with a fault status ([CORE-FR-252](#core-fr-252)).
+7. **Given** a run that has ended, done or stopped, **When** `cw work` answers, **Then** it answers once, naming each story of the plan as done, not started, or stopped and why, and exits 0 only where every story is done; nothing else was printed or notified while it ran ([CORE-FR-251](#core-fr-251), [CORE-FR-253](#core-fr-253)).
+8. **Given** a plan every story of which is already done, **When** `cw work` runs on it, **Then** it starts no session and answers that every story is done ([CORE-FR-253](#core-fr-253)).
+9. **Given** a plan it cannot read, a machine where Claude Code cannot be started, a repository whose charter holds no `/sdd-implement` or no `/sdd-finish`, or a plan with stories not done of which none is ready, **When** `cw work` runs, **Then** it is refused naming which, and starts no session ([CORE-FR-254](#core-fr-254)).
+
+---
+
+### CORE Story 74 - Hand a request over and have it worked to the end with `/cw-work-to-dead` (Priority: P1)
+
+**Status**: Todo
+
+A developer has a request, not yet a plan. They type `/cw-work-to-dead` with it. The agent asks which folder to work in, makes it where it is not there, and plans the request there as `/sdd-plan` does: every question about the request, and every gate, is put to the developer in that one conversation. Once they accept the plan, the agent runs `cw work` on it with no further question, and the stories are built to the end; what is asked in that conversation is all the developer is ever asked.
+
+**Why this priority**: The developer's attention is wanted once, while the request is still being understood; after that it only slows the work down.
+
+**Independent Test**: In a repository set up for spec-driven development, build, and confirm `/cw-work-to-dead` is among the commands. Type it with a short request: confirm the first thing asked is which folder to work in, and that nothing is written before the answer; answer a new folder's path and confirm it is made; answer the clarifying questions and accept the plan; confirm `cw work` then runs on that plan's `plan.json` with nothing more asked, and that the conversation's last answer is what `cw work` answered.
+
+**Acceptance Scenarios**:
+
+1. **Given** any repository built by `cw`, **When** the developer lists its commands, **Then** `/cw-work-to-dead` is among them, taking a prompt, and no primitive of the repository may hold its id ([CORE-FR-255](#core-fr-255)).
+2. **Given** `/cw-work-to-dead` typed with a request, **When** it starts, **Then** the first thing it does is ask the developer which folder to work in, writing nothing before the answer, and it makes that folder where it is not there ([CORE-FR-256](#core-fr-256)).
+3. **Given** the folder answered, **When** the request is planned, **Then** it is planned there as `/sdd-plan` plans, every question and gate put to the developer in that conversation, the folder first set up as `/sdd-init` sets one up where it holds no spec set ([CORE-FR-256](#core-fr-256)).
+4. **Given** the plan accepted, **When** planning ends, **Then** `cw work` runs on that folder's `plan.json` with no further question, and the conversation's last answer is what `cw work` answered ([CORE-FR-257](#core-fr-257), [CORE-SC-078](#core-sc-078)).
+5. **Given** the plan not accepted, **When** the developer leaves the review gate, **Then** `cw work` does not run ([CORE-FR-257](#core-fr-257)).
+
+---
+
 ### Edge Cases
 
 **The charter and its engine**
@@ -1435,6 +1489,13 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 - An agent whose hooks a build of the release before wrote, after `cw` is upgraded and before the repository is built again — each hook runs `cw sensor run`, which answers as `cw run sensor` does ([CORE-FR-244](#core-fr-244)).
 - `[[` typed inside a code block of the body — the list opens as anywhere in the body; Escape leaves the text as typed ([CORE-FR-245](#core-fr-245), [CORE-FR-246](#core-fr-246)).
 - A charter the engine will not read, with an error in it — the portal shows its faults rather than the editor, so no list opens ([CORE-FR-115](#core-fr-115), [CORE-FR-245](#core-fr-245)).
+
+**Working a plan to the end**
+
+- A session that leaves a dangerous action undone, as its own check judged — the story is not done, and the run stops there, naming the story and why ([CORE-FR-252](#core-fr-252)).
+- A session that stops while the subagents it started still run, then those subagents finish the story — the story is checked only once they have stopped, and is done ([CORE-FR-249](#core-fr-249)).
+- A story already `Done` in the plan — `cw work` starts no session for it ([CORE-FR-248](#core-fr-248)).
+- A folder answered to `/cw-work-to-dead` that already holds a spec set — the request is planned into it as `/sdd-plan` plans into any, and `cw work` then works every story of that plan not done, older ones included ([CORE-FR-256](#core-fr-256), [CORE-FR-248](#core-fr-248)).
 
 ## Requirements *(mandatory)*
 
@@ -1757,6 +1818,17 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 - <a id="core-fr-245"></a>**CORE-FR-245**: In the portal, typing `[[` in a primitive's body MUST open a list of every primitive the charter holds, of every layer and kind, each shown by its id, its kind and its description, narrowed as the author types on to those whose id or description holds what was typed after `[[`, and saying so when none does; typing it anywhere but the body, or while the engine will not read the charter, MUST open no list; a body the author can edit MUST say beneath it that typing `[[` mentions another primitive, and a body read only MUST NOT.
 - <a id="core-fr-246"></a>**CORE-FR-246**: Choosing a primitive from that list, by keyboard or by pointer, MUST write `[[<id>]]` in place of `[[` and what was typed after it; Escape MUST close the list and leave the text as typed.
 
+- <a id="core-fr-248"></a>**CORE-FR-248**: `cw work <plan>` MUST work the stories of that `plan.json` one at a time, each the first story in the plan's order that is not done and whose dependencies are all done, by starting one fresh Claude session per story, given that story to implement and then finish as `/sdd-implement` and `/sdd-finish` do; it MUST start the next session only once the one before is over and its story done, until every story of the plan is done.
+- <a id="core-fr-249"></a>**CORE-FR-249**: A session `cw work` started MUST count as over only once it has stopped and every subagent it started has stopped; its story MUST NOT be checked before.
+- <a id="core-fr-250"></a>**CORE-FR-250**: A story marked done during a run of `cw work` MUST count as done only where its spec marks it `**Status**: Done`, the plan holds its evidence, and a commit naming its id has landed, since the run started, on the branch `cw work` started on, where `/sdd-finish` lands it; a story marked `Done`, with its evidence, before the run counts as done.
+- <a id="core-fr-251"></a>**CORE-FR-251**: Every session `cw work` starts MUST be told that nobody will answer it: it works as `/sdd-implement`'s **User gate** `disabled` says, whatever the manifest answers, taking every gate as accepted and settling every `q` by its recommendation, writing it to the story's handoff note. While it runs, `cw work` MUST ask the developer nothing, print nothing but its one answer, and notify them of nothing.
+- <a id="core-fr-252"></a>**CORE-FR-252**: Where a session is over and its story is not done, `cw work` MUST stop at once, starting no other session, and exit with a fault status; its answer MUST name that story and why the session stopped, as the session's last message says.
+- <a id="core-fr-253"></a>**CORE-FR-253**: When it ends, `cw work` MUST answer once, naming each story of the plan as done, not started, or stopped and why; it MUST exit 0 only where every story of the plan is done, and MUST start no session for a plan every story of which is done.
+- <a id="core-fr-254"></a>**CORE-FR-254**: `cw work` MUST be refused, starting no session and naming which, where the plan cannot be read, where Claude Code cannot be started, where the repository's charter holds no `/sdd-implement` or no `/sdd-finish`, where no branch is checked out for a story's commit to land on ([CORE-FR-250](#core-fr-250)), or where stories of the plan are not done and none of them is ready.
+- <a id="core-fr-255"></a>**CORE-FR-255**: `/cw-work-to-dead`, taking a prompt, MUST be in every repository's compiled output, `cw`'s own as `/charter-release` is; no primitive of a repository MUST hold its id, refused naming its file.
+- <a id="core-fr-256"></a>**CORE-FR-256**: `/cw-work-to-dead` MUST first ask the developer which folder to work in, writing nothing before the answer, and make that folder where it is not there; it MUST then plan the prompt in that folder as `/sdd-plan` does, setting the folder up first as `/sdd-init` does where it holds no spec set, every question and gate put to the developer in that one conversation.
+- <a id="core-fr-257"></a>**CORE-FR-257**: Once the developer accepts the plan, `/cw-work-to-dead` MUST run `cw work` on that folder's `plan.json` with no further question, and end on what `cw work` answered; where the plan is not accepted, it MUST NOT run `cw work`.
+
 ### Key Entities
 
 - **Primitive**: In the store `cw` keeps, a folder `<kind>/<id>` whose `index.md` holds its headers and its body, and whose every other file is an asset, the unit everything else operates on.
@@ -1793,6 +1865,8 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 - **Built file**: What a build writes for each asset of a primitive: a copy beside its compiled document, in the compiled output, where everything that names it points.
 - **Flow**: One branch holding the charters of one charter root. A convention of the product and of a later application; carries no meaning inside the engine, the command line or the portal.
 - **Forked primitive**: A primitive of a charter taken from a source into `.cw/charter/<charter>/` as a charter of the repository's own; from then on the repository's, with nothing recording where it came from.
+
+- **Work run**: One run of `cw work` over a plan: the stories it worked, one Claude session each, and how it ended — every story done, or stopped at one story and why.
 
 ## Success Criteria *(mandatory)*
 
@@ -1872,6 +1946,8 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 - <a id="core-sc-075"></a>**CORE-SC-075**: For 100% of the commands taking `--json`, the standard output, on success and on failure, parses as one JSON document with no error.
 - <a id="core-sc-076"></a>**CORE-SC-076**: After a build, 0 agents' files name `cw mcp serve`, `cw sensor run` or `cw portal`, and the help lists 0 of them.
 - <a id="core-sc-077"></a>**CORE-SC-077**: A mention chosen from the portal's list names the chosen primitive when built in 100% of tries, with no id typed in full.
+- <a id="core-sc-078"></a>**CORE-SC-078**: From the moment the developer accepts the plan in `/cw-work-to-dead`, 0 questions are put to them until `cw work` answers.
+- <a id="core-sc-079"></a>**CORE-SC-079**: In 100% of runs of `cw work`, no story is checked, and no session started, while a session or a subagent it started still runs.
 
 ## Assumptions
 
@@ -1933,10 +2009,12 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 - A finding of the code smell assessment of 2026-11-14 whose repair would rename or narrow a name of the package's contract is not repaired by CORE Stories 57 to 63, 65 and 66: it is put to the developer when it is met ([CORE-SC-072](#core-sc-072)).
 - `cw mcp auth` keeps its name, and the help lists it among the commands authoring the charter: it signs a developer in rather than running what was built.
 - `cw mcp serve`, `cw sensor run` and `cw portal` print no word of their deprecation: what two of them print is read by an agent, not a developer; a build moves a repository off them.
+- **A session `cw work` starts judges each dangerous action itself, asking no one.** The `sdd` charter has the agent check what cannot be undone and run it, narrow it or leave it undone (`sdd-dangerous-actions`, from sdd-charter 9156524), and no sensor refuses a command any more; an action left undone leaves the story not done, and stops the run ([CORE-FR-252](#core-fr-252)).
+- **Each session works one story.** Its context starts fresh, so a story is built from its spec and its handoff note alone ([CORE-FR-248](#core-fr-248)).
 
 ## Out of Scope
 
-- Changing the package's contract but as [SDK-FR-015](spec-sdk.md#sdk-fr-015) versions it: since 1.3.0, no name exported is renamed, narrowed or added, except by the 1.4.0 move to named charters and `cw charter`, which renames the vendor names and changes and adds what keeping primitives, test and eval cases in named charters, and pulling, creating, listing, updating and removing charters, need of the authoring, building and running ports, of a charter store and of a source fetcher, `EvalSuite`, `AssetFile`, `AgentProviderName`, `McpOriginAddress` and `UnparsedHeaders` among them, and by `OAuthClientRegistration`, exported as the type `OAuthGrant` names ([VENDOR-FR-009](spec-vendor.md#vendor-fr-009), [VENDOR-FR-010](spec-vendor.md#vendor-fr-010), [VENDOR-SC-007](spec-vendor.md#vendor-sc-007), [VENDOR-FR-032](spec-vendor.md#vendor-fr-032)).
+- Changing the package's contract but as [SDK-FR-015](spec-sdk.md#sdk-fr-015) versions it: since 1.3.0, no name exported is renamed, narrowed or added, except by the 1.4.0 move to named charters and `cw charter`, which renames the vendor names and changes and adds what keeping primitives, test and eval cases in named charters, and pulling, creating, listing, updating and removing charters, need of the authoring, building and running ports, of a charter store and of a source fetcher, `EvalSuite`, `AssetFile`, `AgentProviderName`, `McpOriginAddress` and `UnparsedHeaders` among them, by `OAuthClientRegistration`, exported as the type `OAuthGrant` names, and by the 1.5.0 addition of what `cw work` needs to start a Claude session and wait on it and its subagents, to read whether a branch holds a story's commit, and to read a plan and the specs beside it, each a port and its adapters, with the operation of the running port that works a plan and its report, nothing renamed or narrowed ([CORE-FR-248](#core-fr-248), [CORE-FR-249](#core-fr-249), [CORE-FR-250](#core-fr-250)) ([VENDOR-FR-009](spec-vendor.md#vendor-fr-009), [VENDOR-FR-010](spec-vendor.md#vendor-fr-010), [VENDOR-SC-007](spec-vendor.md#vendor-sc-007), [VENDOR-FR-032](spec-vendor.md#vendor-fr-032)).
 - Choosing colours or a theme for `cw`'s answers, and any format for a script but JSON.
 - Changing how the engine reads or builds `[[<id>]]`, and offering a mention anywhere but a primitive's body in the portal.
 - Writing a new primitive from the portal's mention list.
@@ -1953,7 +2031,7 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 - Setting a repository up from the portal. `cw init` does that.
 - Renaming a primitive, or changing its kind, in place. Renaming a test file.
 - A standing build status outside the health check.
-- Committing, branching or any other version-control operation beyond what reaching a source, evaluating and `/charter-release` ask ([VENDOR-FR-008](spec-vendor.md#vendor-fr-008)).
+- Committing, branching or any other version-control operation beyond what reaching a source, evaluating, `/charter-release` and the sessions `cw work` starts ask ([VENDOR-FR-008](spec-vendor.md#vendor-fr-008), [CORE-FR-248](#core-fr-248)).
 - Changing or deleting a primitive that already exists, from the agent or from a header flag.
 - Writing a primitive's body for its author: what a rule should say stays the author's.
 - Any second builtin source, or a name for one. There is one owner of that layer.
@@ -1988,3 +2066,6 @@ A developer runs `cw list` and reads the charter's primitives under a heading pe
 - Recording the sensors' runs or the sessions' analyses in the log.
 - Reading a repository or a charter source laid out the old way, and moving it without the agent.
 - Changing a primitive's headers, its body or the rules it is validated by while a repository laid out the old way is moved.
+- Working several stories of a plan at once, retrying a story that stopped, and notifying the developer by any means but `cw work`'s one answer.
+- Running any agent but Claude Code under `cw work`.
+- Changing what the `sdd` charter allows without asking: it is changed in the charter's source.

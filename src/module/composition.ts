@@ -26,8 +26,11 @@ import {
 } from "#module/charter/module.js";
 import {
   ClaudeCli,
+  ClaudeSessions,
   CodexCli,
   FileSessionAnalysisRepository,
+  FileWorkPlanRepository,
+  GitHistory,
   GitWorktrees,
   Promptfoo,
   Shell,
@@ -36,6 +39,9 @@ import {
   type ForCheckingAgentCli,
   type ForKeepingWorktrees,
   type ForLoadingSessionAnalysis,
+  type ForLoadingWorkPlans,
+  type ForReadingGitHistory,
+  type ForRunningAgentSessions,
   type ForRunningCharter,
   type ForRunningPromptfoo,
   type ForRunningShellCommands,
@@ -106,6 +112,14 @@ export interface EngineAdapters {
   /** What the developer is told, internal faults among it (SDK-FR-017). */
   readonly progressReporter: ForReportingProgress;
   readonly promptfooRunner: ForRunningPromptfoo;
+  /** Claude Code run as one working session per story of a plan worked
+   *  (CORE-FR-248). */
+  readonly agentSessionRunner: ForRunningAgentSessions;
+  /** The branches' history, which tells a story's commit landed (CORE-FR-250). */
+  readonly gitHistoryReader: ForReadingGitHistory;
+  /** The plans of a spec folder, each story's status off its spec
+   *  (CORE-FR-250). */
+  readonly workPlanRepository: ForLoadingWorkPlans;
   readonly credentialsRepository: ForStoringCredentials;
 }
 
@@ -170,6 +184,9 @@ export function composeEngine(
     engineAdapters.shell,
     engineAdapters.worktreeKeeper,
     engineAdapters.promptfooRunner,
+    engineAdapters.agentSessionRunner,
+    engineAdapters.gitHistoryReader,
+    engineAdapters.workPlanRepository,
     engineAdapters.sessionAnalysisRepository,
     clock,
     { agents: engineSettings.agents },
@@ -247,6 +264,9 @@ export async function composeApplications(
     // promptfoo, installed once under this engine's own folder in the
     // developer's home, outside every repository (EVAL-FR-032).
     promptfooRunner: engineAdapters.promptfooRunner ?? new Promptfoo(repoFolder, new URL(".cherry-works/", homeFolder)),
+    agentSessionRunner: engineAdapters.agentSessionRunner ?? new ClaudeSessions(repoFolder),
+    gitHistoryReader: engineAdapters.gitHistoryReader ?? new GitHistory(repoFolder),
+    workPlanRepository: engineAdapters.workPlanRepository ?? new FileWorkPlanRepository(fileReader),
     credentialsRepository: engineAdapters.credentialsRepository ?? new KeychainCredentialsRepository(),
   };
   const workspaceApp = composeWorkspace(Object.keys(defaultedEngineAdapters.agentProvider), defaultedEngineAdapters);

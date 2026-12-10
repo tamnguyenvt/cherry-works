@@ -135,6 +135,10 @@ export class ErroredAgentAnswerFault extends AdapterFault {}
  *  (EVAL-FR-021). */
 export class RefusedWorktreeFault extends AdapterFault {}
 
+/** git that would not read the branches' history, in its own words
+ *  (CORE-FR-250). */
+export class RefusedGitHistoryFault extends AdapterFault {}
+
 /** promptfoo and the agents' SDKs that npm would not install (EVAL-FR-019). */
 export class FailedPromptfooInstallFault extends AdapterFault {}
 

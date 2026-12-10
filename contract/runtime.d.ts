@@ -683,6 +683,98 @@ declare const RuntimeDTOs: {
             };
         };
     };
+    WorkStoryReport: z.ZodObject<{
+        type: z.ZodLiteral<"WorkStoryReport">;
+        data: z.ZodObject<{
+            id: z.ZodString;
+            title: z.ZodString;
+            state: z.ZodEnum<{
+                done: "done";
+                notStarted: "notStarted";
+                stopped: "stopped";
+            }>;
+            stopReason: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+    }, z.core.$strip> & {
+        of: (dataValue: {
+            id: string;
+            title: string;
+            state: "done" | "notStarted" | "stopped";
+            stopReason?: string | undefined;
+        }) => {
+            type: "WorkStoryReport";
+            data: {
+                id: string;
+                title: string;
+                state: "done" | "notStarted" | "stopped";
+                stopReason?: string | undefined;
+            };
+        };
+    };
+    WorkRunReport: z.ZodObject<{
+        type: z.ZodLiteral<"WorkRunReport">;
+        data: z.ZodObject<{
+            planPath: z.ZodString;
+            isEveryStoryDone: z.ZodBoolean;
+            workStoryReports: z.ZodReadonly<z.ZodArray<z.ZodObject<{
+                type: z.ZodLiteral<"WorkStoryReport">;
+                data: z.ZodObject<{
+                    id: z.ZodString;
+                    title: z.ZodString;
+                    state: z.ZodEnum<{
+                        done: "done";
+                        notStarted: "notStarted";
+                        stopped: "stopped";
+                    }>;
+                    stopReason: z.ZodOptional<z.ZodString>;
+                }, z.core.$strip>;
+            }, z.core.$strip> & {
+                of: (dataValue: {
+                    id: string;
+                    title: string;
+                    state: "done" | "notStarted" | "stopped";
+                    stopReason?: string | undefined;
+                }) => {
+                    type: "WorkStoryReport";
+                    data: {
+                        id: string;
+                        title: string;
+                        state: "done" | "notStarted" | "stopped";
+                        stopReason?: string | undefined;
+                    };
+                };
+            }>>;
+        }, z.core.$strip>;
+    }, z.core.$strip> & {
+        of: (dataValue: {
+            planPath: string;
+            isEveryStoryDone: boolean;
+            workStoryReports: readonly {
+                type: "WorkStoryReport";
+                data: {
+                    id: string;
+                    title: string;
+                    state: "done" | "notStarted" | "stopped";
+                    stopReason?: string | undefined;
+                };
+            }[];
+        }) => {
+            type: "WorkRunReport";
+            data: {
+                planPath: string;
+                isEveryStoryDone: boolean;
+                workStoryReports: readonly {
+                    type: "WorkStoryReport";
+                    data: {
+                        id: string;
+                        title: string;
+                        state: "done" | "notStarted" | "stopped";
+                        stopReason?: string | undefined;
+                    };
+                }[];
+            };
+        };
+    };
 };
 
 /** Every DTO's type, under its name: what its schema infers. */
@@ -696,6 +788,8 @@ declare namespace RuntimeDTOs {
     type SessionReviewOutcome = z.infer<typeof RuntimeDTOs.SessionReviewOutcome>;
     type SessionSummary = z.infer<typeof RuntimeDTOs.SessionSummary>;
     type ToolAnswer = z.infer<typeof RuntimeDTOs.ToolAnswer>;
+    type WorkRunReport = z.infer<typeof RuntimeDTOs.WorkRunReport>;
+    type WorkStoryReport = z.infer<typeof RuntimeDTOs.WorkStoryReport>;
 }
 
 /**
@@ -754,6 +848,22 @@ interface ForRunningCharter {
      * answer rather than a failure.
      */
     summarizeSessions(since?: string, until?: string): Promise<RuntimeDTOs.SessionReviewOutcome | FaultDTOs.Fault>;
+    /**
+     * Every story of the plan at this path from the repository worked to the
+     * end, one fresh session of Claude Code per story, in the plan's order, each
+     * the first not done whose dependencies are: given that story to implement
+     * and then finish, asking no one (CORE-FR-248, CORE-FR-251). A session is
+     * over once it and every subagent it started have stopped; only then is its
+     * story checked done — marked `Done` by its spec, its evidence in the plan,
+     * and a commit naming it landed, since the run started, on the branch the
+     * run started on (CORE-FR-249, CORE-FR-250). A story not done, Claude Code
+     * or git failing, or the plan left unreadable stops the run there
+     * (CORE-FR-252). Refused, with no session started, where the plan does not
+     * read, Claude Code is not installed, the charter holds no `/sdd-implement`
+     * or no `/sdd-finish`, no branch is checked out, or stories are not done and
+     * none is ready (CORE-FR-254); a charter with faults is answered with them.
+     */
+    runPlanStories(planPath: string): Promise<RuntimeDTOs.WorkRunReport | FaultDTOs.FaultsByFile | FaultDTOs.Fault>;
 }
 
 /** What an adapter answering this port raises when git refuses, named again
@@ -810,6 +920,14 @@ interface ForLoadingSessionAnalysis {
     loadSessionLogs(writtenFromMs: number, writtenUntilMs: number): Promise<SessionLogs>;
 }
 
+/** A plan as it is kept, before the engine reads it: the text of a spec
+ *  folder's `plan.json`, and of each `spec-*.md` kept beside it. */
+declare class RawWorkPlan {
+    readonly planText: string;
+    readonly specTexts: readonly string[];
+    constructor(planText: string, specTexts: readonly string[]);
+}
+
 /** What an adapter answering this port raises when the command line refuses,
  *  named again here so it names this port and nothing behind it. */
 
@@ -845,6 +963,12 @@ interface PromptUsage {
     readonly inputTokens: number;
     readonly cacheCreationInputTokens: number;
     readonly cacheReadInputTokens: number;
+}
+
+/** How one session ended, as the command line reports it. */
+interface AgentSessionEnd {
+    /** The session's last message, or what the command line said of its error. */
+    readonly lastMessageText: string;
 }
 
 /** What an adapter answering this port raises when promptfoo cannot be
@@ -986,6 +1110,30 @@ declare class ClaudeCli extends AgentCli implements ForRunningAgentCli {
     askAgent(prompt: string): Promise<Answer>;
 }
 
+/**
+ * DRIVEN ADAPTER: Claude Code's own command line, `claude -p`, run in the
+ * repository as one working session, on whatever `claude` is signed in with.
+ *
+ * Every tool runs with no one asked (`bypassPermissions`); the repository's
+ * own hooks still run, and a sensor refusing a call still refuses it, but
+ * no sensor refuses a dangerous command: the session judges each itself, as
+ * the charter it works under says. The
+ * subagents a session starts in the background run inside its process, and
+ * `claude -p` waits for them before it answers for as long as
+ * `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` lets it, "0 to wait indefinitely", as
+ * Claude Code's own command line says of it: so the session ends only once
+ * every subagent it started has stopped (CORE-FR-249).
+ */
+declare class ClaudeSessions extends AgentCli implements ForRunningAgentSessions {
+    #private;
+    constructor(
+    /** The repository each session runs in: refused here unless it names a
+     *  folder (SDK-FR-010). */
+    repoFolder: URL);
+    isInstalled(): Promise<boolean>;
+    runAgentSession(prompt: string): Promise<AgentSessionEnd>;
+}
+
 /** Check the Codex CLI used by promptfoo without asking a model. */
 declare class CodexCli extends AgentCli {
     isInstalled(): Promise<boolean>;
@@ -1013,6 +1161,28 @@ declare class FileSessionAnalysisRepository implements ForLoadingSessionAnalysis
      *  folder the settings name: the engine hands the store none. */
     sessionAnalysisFolder?: string);
     loadSessionLogs(writtenFromMs: number, writtenUntilMs: number): Promise<SessionLogs>;
+}
+
+/** Reads the plans kept as files: a `plan.json`, and the `spec-*.md` beside it. */
+declare class FileWorkPlanRepository implements ForLoadingWorkPlans {
+    #private;
+    constructor(
+    /** What reads the repository's files. */
+    fileReader: ForReadingFiles);
+    loadWorkPlan(planPath: string): Promise<RawWorkPlan | undefined>;
+}
+
+/** DRIVEN ADAPTER: the branches' history, as the git everyone already has
+ *  keeps it. */
+declare class GitHistory implements ForReadingGitHistory {
+    #private;
+    constructor(
+    /** The repository this reads: refused here unless it names a folder
+     *  (SDK-FR-010). */
+    repoFolder: URL);
+    readCurrentBranchName(): Promise<string | undefined>;
+    readHeadCommitId(branchName: string): Promise<string | undefined>;
+    listCommitSubjectsSince(branchName: string, sinceCommitId: string | undefined): Promise<readonly string[]>;
 }
 
 declare class GitWorktrees implements ForKeepingWorktrees {

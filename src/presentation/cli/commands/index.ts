@@ -25,6 +25,7 @@ import { SuiteAddCommand } from "./suite-add.command.js";
 import { SuiteEditCommand } from "./suite-edit.command.js";
 import { SuiteRemoveCommand } from "./suite-remove.command.js";
 import { TestCommand } from "./test.command.js";
+import { WorkCommand } from "./work.command.js";
 
 /** The command surface: what the command line offers, declared and nothing
  *  more. Each command is added here as it is built, and is given what it needs
@@ -44,6 +45,7 @@ export const COMMANDS: readonly AnyCommand[] = [
   new TestCommand(),
   new EvalCommand(),
   new EvalAnalyzeCommand(),
+  new WorkCommand(),
   new SuiteAddCommand(),
   new SuiteEditCommand(),
   new SuiteRemoveCommand(),

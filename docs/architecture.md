@@ -90,7 +90,14 @@ composition root's `composition.ts` and `main.ts` keep their bare names; a value
     worktree under the folder it names, `worktreesFolderPath`: the log's
     `logPath.evalWorktreesFolderPath`), `Promptfoo` (`ForRunningPromptfoo`: `isInstalled`,
     `installPromptfoo`, `evaluateTest`, `readLogs`: each run kept under
-    `logPath.evalRunsFolderPath`), `Shell` (`ForRunningShellCommands`: `runShellCommand`); each
+    `logPath.evalRunsFolderPath`), `Shell` (`ForRunningShellCommands`: `runShellCommand`),
+    `GitHistory` (`ForReadingGitHistory`: `readCurrentBranchName`,
+    `readHeadCommitId`, `listCommitSubjectsSince`: what `cw work` reads to
+    tell a story's commit landed), `ClaudeSessions` in `claude/`
+    (`ForRunningAgentSessions`: `runAgentSession`, one `claude -p` working
+    session in the repository, ended only once its subagents have stopped),
+    `FileWorkPlanRepository` (`ForLoadingWorkPlans`: `loadWorkPlan`, a
+    `plan.json` and the `spec-*.md` beside it); each
     agent's own command line is its agent's (`ForCheckingAgentCli`:
     `isInstalled`; `ForRunningAgentCli`: `askAgent`). Each reads the log's layout through the port it answers.
   - `workspace/infra/`: `FileWorkspaceSettingsRepository`, answering
@@ -170,8 +177,9 @@ charter's two applications, in DTOs, and holds no model of the charter's
 - `runtime/` — `RunningCharter` in `app/running-charter.use-case.ts`,
   answering `ForRunningCharter`: the sensors of a signal, the calls forwarded
   to the mcp origins, the main context of the agent named counted exactly
-  beside its estimate, the evaluations and their log under `.cw/log/`, and
-  the sessions; handed `RuntimeSettings` when it is composed.
+  beside its estimate, the evaluations and their log under `.cw/log/`, the
+  sessions, and a plan worked to the end, one session per story, its
+  `WorkPlan` read off `plan.json` and the specs beside it (`work/`); handed `RuntimeSettings` when it is composed.
 - `shared/` — what is neither's: `DomainFault`, `ApplicationService` in
   `app/application-service.base.ts`, `dto()` and the faults' DTOs, `FaultDTOs`,
   in `app/port/in/`, with `index.ts` beside them, the kernel's DTO entry:

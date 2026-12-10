@@ -51,34 +51,40 @@ export abstract class ApplicationService {
       return await operationAnswer();
     } catch (raisedValue) {
       const fault = DomainFaultFactory.create(raisedValue);
-      // A reporter that fails is a driven adapter failing too: the caller is
-      // answered all the same, and nothing escapes (SDK-FR-004).
-      // The person's own faults are theirs, and are not logged.
-      try {
-        if (fault.internal) {
-          // The operation by its name, the fault's stack and fix, and every cause
-          // under it; never the arguments the use case was called with (SDK-FR-017).
-          const causeTexts: string[] = [];
-          // A cause seen before ends the chain: one that leads back to itself would
-          // otherwise never let the caller be answered (SDK-FR-004).
-          const seenCauses = new Set<unknown>([fault]);
-          for (
-            let cause = fault.cause;
-            cause !== undefined && !seenCauses.has(cause);
-            cause = cause instanceof Error ? cause.cause : undefined
-          ) {
-            seenCauses.add(cause);
-            causeTexts.push(
-              `Caused by: ${cause instanceof Error ? (cause.stack ?? `${cause.name}: ${cause.message}`) : String(cause)}\n`,
-            );
-          }
-          this.progressReporter.reportProblem(
-            `${operationName} stopped on an internal fault.\n${fault.stack ?? `${fault.name}: ${fault.message}`}\n  ${fault.fix}\n${causeTexts.join("")}`,
-          );
-        }
-      } catch {}
+      this.reportInternalFault(operationName, fault);
       return fault.internal ? this.internalFaultDTO : this.findingDTOOf(fault);
     }
+  }
+
+  /** An internal fault logged for whoever runs the system, with the
+   *  operation's name, the fault's stack and fix, and every cause under it;
+   *  the person's own faults are theirs, and are not logged (SDK-FR-017). */
+  protected reportInternalFault(operationName: string, fault: DomainFault): void {
+    // A reporter that fails is a driven adapter failing too: the caller is
+    // answered all the same, and nothing escapes (SDK-FR-004).
+    try {
+      if (fault.internal) {
+        // The operation by its name, the fault's stack and fix, and every cause
+        // under it; never the arguments the use case was called with (SDK-FR-017).
+        const causeTexts: string[] = [];
+        // A cause seen before ends the chain: one that leads back to itself would
+        // otherwise never let the caller be answered (SDK-FR-004).
+        const seenCauses = new Set<unknown>([fault]);
+        for (
+          let cause = fault.cause;
+          cause !== undefined && !seenCauses.has(cause);
+          cause = cause instanceof Error ? cause.cause : undefined
+        ) {
+          seenCauses.add(cause);
+          causeTexts.push(
+            `Caused by: ${cause instanceof Error ? (cause.stack ?? `${cause.name}: ${cause.message}`) : String(cause)}\n`,
+          );
+        }
+        this.progressReporter.reportProblem(
+          `${operationName} stopped on an internal fault.\n${fault.stack ?? `${fault.name}: ${fault.message}`}\n  ${fault.fix}\n${causeTexts.join("")}`,
+        );
+      }
+    } catch {}
   }
 
   /** What the other module's application answered, a fault among it raised

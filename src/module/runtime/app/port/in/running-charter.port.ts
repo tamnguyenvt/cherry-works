@@ -83,4 +83,21 @@ export interface ForRunningCharter {
    * answer rather than a failure.
    */
   summarizeSessions(since?: string, until?: string): Promise<RuntimeDTOs.SessionReviewOutcome | FaultDTOs.Fault>;
+
+  /**
+   * Every story of the plan at this path from the repository worked to the
+   * end, one fresh session of Claude Code per story, in the plan's order, each
+   * the first not done whose dependencies are: given that story to implement
+   * and then finish, asking no one (CORE-FR-248, CORE-FR-251). A session is
+   * over once it and every subagent it started have stopped; only then is its
+   * story checked done — marked `Done` by its spec, its evidence in the plan,
+   * and a commit naming it landed, since the run started, on the branch the
+   * run started on (CORE-FR-249, CORE-FR-250). A story not done, Claude Code
+   * or git failing, or the plan left unreadable stops the run there
+   * (CORE-FR-252). Refused, with no session started, where the plan does not
+   * read, Claude Code is not installed, the charter holds no `/sdd-implement`
+   * or no `/sdd-finish`, no branch is checked out, or stories are not done and
+   * none is ready (CORE-FR-254); a charter with faults is answered with them.
+   */
+  runPlanStories(planPath: string): Promise<RuntimeDTOs.WorkRunReport | FaultDTOs.FaultsByFile | FaultDTOs.Fault>;
 }

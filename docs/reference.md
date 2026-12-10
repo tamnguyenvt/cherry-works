@@ -84,6 +84,7 @@ The main differences between agents:
 | `cw test [--charter]` | Run every case in each charter's `.cw/charter/<charter>/test/`, or one charter's, against the charter |
 | `cw eval [--agent] [--charter]` | Put every case in each charter's `.cw/charter/<charter>/eval/`, or one charter's, to the real agent under promptfoo |
 | `cw eval-analyze [--log]` | Read an evaluation's results, its tool evidence and the agents' session paths, running no agent |
+| `cw work <planPath>` | Work every story of a spec folder's `plan.json` to the end, one Claude Code session per story, asking no one; answer once, when it ends |
 | `cw suite add \| edit \| remove [--charter]` | Manage test files, in the charter named or the one this repository authored |
 | `cw charter` | List every charter this repository holds, authored or installed, an installed one with its source and version |
 | `cw charter create <name>` | Make an empty charter of your own |

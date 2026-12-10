@@ -27,14 +27,18 @@ import { LocalRepoManipulator } from "../src/module/charter/infra/local-repo-man
 import type { ForRunningCharter } from "../src/module/runtime/app/port/in/running-charter.port.js";
 import type { ForKeepingWorktrees } from "../src/module/runtime/app/port/out/keeping-worktrees.port.js";
 import type { ForLoadingSessionAnalysis } from "../src/module/runtime/app/port/out/loading-session-analysis.port.js";
+import type { ForLoadingWorkPlans } from "../src/module/runtime/app/port/out/loading-work-plans.port.js";
+import type { ForReadingGitHistory } from "../src/module/runtime/app/port/out/reading-git-history.port.js";
 import type {
   ForCheckingAgentCli,
   ForRunningAgentCli,
 } from "../src/module/runtime/app/port/out/running-agent-cli.port.js";
+import type { ForRunningAgentSessions } from "../src/module/runtime/app/port/out/running-agent-sessions.port.js";
 import type { ForRunningPromptfoo } from "../src/module/runtime/app/port/out/running-promptfoo.port.js";
 import type { ForRunningShellCommands } from "../src/module/runtime/app/port/out/running-shell-commands.port.js";
 import { RunningCharter } from "../src/module/runtime/app/running-charter.use-case.js";
 import { FileSessionAnalysisRepository } from "../src/module/runtime/infra/file-session-analysis.repository.js";
+import { FileWorkPlanRepository } from "../src/module/runtime/infra/file-work-plan.repository.js";
 import type { FaultDTOs } from "../src/module/shared/app/port/in/fault.dto.js";
 import type { ForCallingMcpServers } from "../src/module/shared/app/port/out/calling-mcp-servers.port.js";
 import type { ForReadingFiles } from "../src/module/shared/app/port/out/reading-files.port.js";
@@ -191,7 +195,8 @@ export function commandLineOf(
  *  else for those the files hold when each operation is asked; over charter
  *  authoring's application; the mcp origins reached only where a test gives
  *  `mcpServerCaller`, the sensors run through `shell`, the cases evaluated in
- *  worktrees `worktreeKeeper` adds through `promptfooRunner`, and the sessions read
+ *  worktrees `worktreeKeeper` adds through `promptfooRunner`, the plans worked
+ *  through `agentSessionRunner`, `gitHistoryReader` and `workPlanRepository`, and the sessions read
  *  through `sessionAnalysisRepository`, or the one `sessionAnalysisRepositoryOf`
  *  sets up on the folder the settings name, where it gives them. */
 export function runningCharterOf(
@@ -207,6 +212,9 @@ export function runningCharterOf(
     shell = portNotGiven<ForRunningShellCommands>("shells"),
     worktreeKeeper = portNotGiven<ForKeepingWorktrees>("worktreeKeeper"),
     promptfooRunner = portNotGiven<ForRunningPromptfoo>("promptfoo runs"),
+    agentSessionRunner = portNotGiven<ForRunningAgentSessions>("agent sessions"),
+    gitHistoryReader = portNotGiven<ForReadingGitHistory>("git histories"),
+    workPlanRepository = new FileWorkPlanRepository(fileReader),
     sessionAnalysisRepository = portNotGiven<ForLoadingSessionAnalysis>("sessions"),
     sessionAnalysisRepositoryOf,
     clock = new SystemClock(),
@@ -232,6 +240,9 @@ export function runningCharterOf(
     readonly shell?: ForRunningShellCommands;
     readonly worktreeKeeper?: ForKeepingWorktrees;
     readonly promptfooRunner?: ForRunningPromptfoo;
+    readonly agentSessionRunner?: ForRunningAgentSessions;
+    readonly gitHistoryReader?: ForReadingGitHistory;
+    readonly workPlanRepository?: ForLoadingWorkPlans;
     readonly sessionAnalysisRepository?: ForLoadingSessionAnalysis;
     readonly sessionAnalysisRepositoryOf?: (sessionAnalysisFolder: string | undefined) => ForLoadingSessionAnalysis;
     readonly clock?: ForTellingTime;
@@ -267,6 +278,9 @@ export function runningCharterOf(
       shell,
       worktreeKeeper,
       promptfooRunner,
+      agentSessionRunner,
+      gitHistoryReader,
+      workPlanRepository,
       sessionAnalysisRepositoryOf?.(settings.sessionAnalysisFolder) ?? sessionAnalysisRepository,
       clock,
       { agents: settings.agents },
