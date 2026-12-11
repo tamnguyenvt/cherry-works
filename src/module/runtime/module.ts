@@ -18,7 +18,11 @@ export {
   type ForRunningAgentCli,
   type PromptUsage,
 } from "./app/port/out/running-agent-cli.port.js";
-export type { AgentSessionEnd, ForRunningAgentSessions } from "./app/port/out/running-agent-sessions.port.js";
+export type {
+  AgentSessionEnd,
+  ForRunningAgentSessions,
+  UsageLimit,
+} from "./app/port/out/running-agent-sessions.port.js";
 export type {
   ForRunningPromptfoo,
   PromptfooAssertion,

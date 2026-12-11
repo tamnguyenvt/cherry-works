@@ -525,25 +525,68 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
       // left on any other branch, a story branch among them, does not
       // (CORE-FR-250).
       const startCommitId = await this.#gitHistoryReader.readHeadCommitId(startBranchName);
-      const workRun = new WorkRun(workPlan, startBranchName);
+      const workRun = new WorkRun(
+        workPlan,
+        startBranchName,
+        this.#runtimeSettings.usageRetryIntervalMs ?? WorkRun.defaultUsageRetryIntervalMs,
+      );
+      // One line each time a story is done, stops, or waits for usage,
+      // naming it and how many of the plan are done (CORE-FR-260).
+      const reportWorkLine = (storyId: string, storyEventText: string) =>
+        this.progressReporter.reportProgress(
+          `${storyId} ${storyEventText} · ${workRun.doneStoryIds.length} of ${workRun.workPlan.stories.length} stories done\n`,
+        );
       // One fresh session at a time, until every story is done or one stops
       // the run (CORE-FR-248, CORE-FR-252). A session ends only once every
       // subagent it started has stopped too, so its story is checked no
       // sooner (CORE-FR-249).
       for (let readyStory = workRun.findNextStory(); readyStory !== undefined; readyStory = workRun.findNextStory()) {
         const readyStoryId = readyStory.id;
+        const previouslyDoneStoryIds = workRun.doneStoryIds;
+        const nobodyAnswersLines = [
+          "Nobody will answer you in this session, and nobody reads it while it runs.",
+          "Work as /sdd-implement's **User gate disabled** says, whatever the manifest answers for **User gate**.",
+          "Take every gate as accepted, and settle every q by its recommendation, writing what you chose to the story's handoff note.",
+        ];
+        const storyPrompt = [
+          ...nobodyAnswersLines,
+          `Run /sdd-implement ${readyStoryId}, then /sdd-finish. Stop once the story is finished.`,
+        ].join("\n");
         let agentSessionEnd: AgentSessionEnd;
         let landedCommitSubjects: readonly string[];
         let sessionWorkPlan: WorkPlan;
         try {
-          agentSessionEnd = await this.#agentSessionRunner.runAgentSession(
-            [
-              "Nobody will answer you in this session, and nobody reads it while it runs.",
-              "Work as /sdd-implement's **User gate disabled** says, whatever the manifest answers for **User gate**.",
-              "Take every gate as accepted, and settle every q by its recommendation, writing what you chose to the story's handoff note.",
-              `Run /sdd-implement ${readyStoryId}, then /sdd-finish. Stop once the story is finished.`,
-            ].join("\n"),
-          );
+          agentSessionEnd = await this.#agentSessionRunner.runAgentSession(storyPrompt);
+          // The usage run out stops no story: the run waits, as long as it
+          // takes, till it comes back — the time the limit named, else
+          // trying again at intervals — then resumes that same session, or
+          // starts a fresh one for the story where it is gone (CORE-FR-259).
+          while (agentSessionEnd.usageLimit !== undefined) {
+            const { resetsAt } = agentSessionEnd.usageLimit;
+            const usageRetryMoment = workRun.usageRetryMomentOf(resetsAt, this.#clock.tellTime());
+            const usageRetryIsoText = usageRetryMoment.toISOString();
+            const usageRetryText = `${usageRetryIsoText.slice(0, 10)} ${usageRetryIsoText.slice(11, 19)} UTC`;
+            reportWorkLine(
+              readyStoryId,
+              resetsAt !== undefined && usageRetryMoment.getTime() === resetsAt.getTime()
+                ? `waits for usage till ${usageRetryText}`
+                : resetsAt === undefined
+                  ? `waits for usage, which named no time: trying again at ${usageRetryText}`
+                  : `waits for usage, whose time has passed: trying again at ${usageRetryText}`,
+            );
+            await this.#agentSessionRunner.waitForUsage(usageRetryMoment);
+            const resumedAgentSessionEnd = await this.#agentSessionRunner.resumeAgentSession(
+              agentSessionEnd.sessionId,
+              [
+                "Your Claude usage has come back.",
+                ...nobodyAnswersLines,
+                `Go on with ${readyStoryId} from where its handoff note says it stopped, and do again nothing already committed; then /sdd-finish. Stop once the story is finished.`,
+              ].join("\n"),
+            );
+            agentSessionEnd = resumedAgentSessionEnd.isSessionGone
+              ? await this.#agentSessionRunner.runAgentSession(storyPrompt)
+              : resumedAgentSessionEnd;
+          }
           // A branch with no commit before the run holds only what landed since.
           landedCommitSubjects = await this.#gitHistoryReader.listCommitSubjectsSince(startBranchName, startCommitId);
           sessionWorkPlan = await this.#loadWorkPlan(planPath);
@@ -569,8 +612,11 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
           break;
         }
         workRun.checkSessionEnd(sessionWorkPlan, readyStoryId, landedCommitSubjects, agentSessionEnd.lastMessageText);
+        for (const doneStoryId of workRun.doneStoryIds)
+          if (!previouslyDoneStoryIds.includes(doneStoryId)) reportWorkLine(doneStoryId, "done");
       }
       workRun.stopWhereNoStoryIsReady();
+      if (workRun.stoppedStory !== undefined) reportWorkLine(workRun.stoppedStory.id, "stopped");
       const stoppedStoryOutOfPlan = workRun.stoppedStoryOutOfPlan;
       return RuntimeDTOs.WorkRunReport.of({
         planPath,

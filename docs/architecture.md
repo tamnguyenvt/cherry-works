@@ -95,7 +95,10 @@ composition root's `composition.ts` and `main.ts` keep their bare names; a value
     `readHeadCommitId`, `listCommitSubjectsSince`: what `cw work` reads to
     tell a story's commit landed), `ClaudeSessions` in `claude/`
     (`ForRunningAgentSessions`: `runAgentSession`, one `claude -p` working
-    session in the repository, ended only once its subagents have stopped),
+    session in the repository under an id of its own, ended only once its
+    subagents have stopped, and saying where it stopped because the usage ran
+    out; `waitForUsage`, the usage waited out till a moment;
+    `resumeAgentSession`, that session run on by its id),
     `FileWorkPlanRepository` (`ForLoadingWorkPlans`: `loadWorkPlan`, a
     `plan.json` and the `spec-*.md` beside it); each
     agent's own command line is its agent's (`ForCheckingAgentCli`:

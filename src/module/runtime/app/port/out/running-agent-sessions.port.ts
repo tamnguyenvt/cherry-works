@@ -9,15 +9,35 @@ export { AdapterFault, FailedAgentCliFault } from "#module/shared/module.js";
  * as a whole working session: one prompt handed over, every tool the session
  * reaches for run with no one asked, and the session answered once it has
  * stopped and every subagent it started has stopped (CORE-FR-248,
- * CORE-FR-249).
+ * CORE-FR-249); a session stopped for the usage waited out and resumed by
+ * its id (CORE-FR-259).
  */
 export interface ForRunningAgentSessions extends ForCheckingAgentCli {
-  /** One session run in the repository on this prompt, to its end. */
+  /** One fresh session run in the repository on this prompt, to its end. */
   runAgentSession(prompt: string): Promise<AgentSessionEnd>;
+  /** Answered once this moment has come, however far off it is, at once
+   *  where it is past: the usage a session stopped for waited out. */
+  waitForUsage(usageRetryMoment: Date): Promise<void>;
+  /** The session of this id run on again, on this prompt, to its end. */
+  resumeAgentSession(sessionId: string, prompt: string): Promise<AgentSessionEnd>;
 }
 
 /** How one session ended, as the command line reports it. */
 export interface AgentSessionEnd {
+  /** What it is resumed by. */
+  readonly sessionId: string;
   /** The session's last message, or what the command line said of its error. */
   readonly lastMessageText: string;
+  /** Where it stopped because the developer's usage ran out: when the usage
+   *  comes back, where the limit named it (CORE-FR-259). */
+  readonly usageLimit?: UsageLimit;
+  /** Where it was asked to go on, and the command line holds no session of
+   *  that id to resume. */
+  readonly isSessionGone?: boolean;
+}
+
+/** The developer's usage run out, as the command line said it. */
+export interface UsageLimit {
+  /** When it comes back; none where the limit named no time. */
+  readonly resetsAt?: Date;
 }

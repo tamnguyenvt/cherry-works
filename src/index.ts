@@ -123,6 +123,7 @@ export {
   RuntimeDTOs,
   SessionLogs,
   type ShellCommandResult,
+  type UsageLimit,
 } from "./module/runtime/module.js";
 export {
   ConsoleReporter,

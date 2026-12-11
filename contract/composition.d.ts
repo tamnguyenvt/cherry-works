@@ -33,11 +33,17 @@ interface ForReadingGitHistory {
  * as a whole working session: one prompt handed over, every tool the session
  * reaches for run with no one asked, and the session answered once it has
  * stopped and every subagent it started has stopped (CORE-FR-248,
- * CORE-FR-249).
+ * CORE-FR-249); a session stopped for the usage waited out and resumed by
+ * its id (CORE-FR-259).
  */
 interface ForRunningAgentSessions extends ForCheckingAgentCli {
-    /** One session run in the repository on this prompt, to its end. */
+    /** One fresh session run in the repository on this prompt, to its end. */
     runAgentSession(prompt: string): Promise<AgentSessionEnd>;
+    /** Answered once this moment has come, however far off it is, at once
+     *  where it is past: the usage a session stopped for waited out. */
+    waitForUsage(usageRetryMoment: Date): Promise<void>;
+    /** The session of this id run on again, on this prompt, to its end. */
+    resumeAgentSession(sessionId: string, prompt: string): Promise<AgentSessionEnd>;
 }
 
 /**

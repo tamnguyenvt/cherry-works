@@ -62,6 +62,11 @@ export class MissingPlanFault extends ApplicationFault {}
 /** A plan to work that does not read as one (CORE-FR-254). */
 export class UnreadablePlanFault extends DomainFault {}
 
+/** An interval to try a session again at, where the usage ran out, that is no
+ *  whole number of milliseconds above 0 and at most a day: the engine's own
+ *  fault (CORE-FR-259). */
+export class InvalidUsageRetryIntervalFault extends DomainFault {}
+
 /** A plan worked in a repository whose charter holds no `/sdd-implement` or
  *  no `/sdd-finish` (CORE-FR-254). */
 export class MissingWorkPlaybookFault extends ApplicationFault {}

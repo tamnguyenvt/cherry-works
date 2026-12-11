@@ -1,3 +1,4 @@
+import { InvalidUsageRetryIntervalFault } from "../runtime.fault.js";
 import type { WorkPlan, WorkStory } from "./work-plan.js";
 
 /** Where one story of a run stands when it ends (CORE-FR-253). */
@@ -20,6 +21,12 @@ export class StoppedWorkStory {
  * counts only once a commit naming it landed on the branch the run started on.
  */
 export class WorkRun {
+  /** The interval a run tries a session again at where none is given
+   *  (CORE-FR-259). */
+  static readonly defaultUsageRetryIntervalMs = 15 * 60 * 1000;
+  /** The longest interval a run tries a session again at (CORE-FR-259). */
+  static readonly maxUsageRetryIntervalMs = 24 * 60 * 60 * 1000;
+
   #workPlan: WorkPlan;
   readonly #checkedDoneIds: Set<string>;
   #stoppedStory: StoppedWorkStory | undefined;
@@ -28,7 +35,24 @@ export class WorkRun {
     workPlan: WorkPlan,
     /** The branch the run started on, where each story's commit lands. */
     readonly landingBranchName: string,
+    /** How long the run waits before trying a session again where the usage
+     *  ran out naming no time it comes back, or a time already past
+     *  (CORE-FR-259). */
+    readonly usageRetryIntervalMs: number,
   ) {
+    // Whoever composes runtime sets it, never the developer: a wrong one is
+    // the system's own fault. At most a day, so the moment it gives is one a
+    // date holds.
+    if (
+      !Number.isSafeInteger(usageRetryIntervalMs) ||
+      usageRetryIntervalMs <= 0 ||
+      usageRetryIntervalMs > WorkRun.maxUsageRetryIntervalMs
+    )
+      throw new InvalidUsageRetryIntervalFault(
+        `An interval to try a session again at is a whole number of milliseconds above 0 and at most a day, and ${usageRetryIntervalMs} is not.`,
+        "Give runtime's settings a usageRetryIntervalMs of one, as in 900000 for 15 minutes, or leave it out.",
+        { internal: true },
+      );
     this.#workPlan = workPlan;
     this.#checkedDoneIds = new Set(workPlan.stories.filter((story) => story.isMarkedDone).map((story) => story.id));
   }
@@ -133,6 +157,21 @@ export class WorkRun {
   storyStateOf(story: WorkStory): WorkStoryState {
     if (this.#stoppedStory?.id === story.id) return "stopped";
     return story.isMarkedDone && this.#checkedDoneIds.has(story.id) ? "done" : "notStarted";
+  }
+
+  /** When a session stopped for the usage is tried again: at the time the
+   *  limit named, where it is still ahead, else one interval from now
+   *  (CORE-FR-259). */
+  usageRetryMomentOf(resetsAt: Date | undefined, currentMoment: Date): Date {
+    return resetsAt !== undefined && resetsAt > currentMoment
+      ? resetsAt
+      : new Date(currentMoment.getTime() + this.usageRetryIntervalMs);
+  }
+
+  /** The id of each story of the plan as last read that is done, in the
+   *  plan's order (CORE-FR-260). */
+  get doneStoryIds(): string[] {
+    return this.#workPlan.stories.filter((story) => this.storyStateOf(story) === "done").map((story) => story.id);
   }
 
   /** Every story done, and none stopped the run (CORE-FR-253). */

@@ -218,6 +218,7 @@ export function runningCharterOf(
     sessionAnalysisRepository = portNotGiven<ForLoadingSessionAnalysis>("sessions"),
     sessionAnalysisRepositoryOf,
     clock = new SystemClock(),
+    usageRetryIntervalMs,
     workspaceSettings,
     charterRepository = charterRepositoryOf(fileReader, fileWriter),
     localRepo = charterOutputWriterOf(fileReader, fileWriter),
@@ -246,6 +247,7 @@ export function runningCharterOf(
     readonly sessionAnalysisRepository?: ForLoadingSessionAnalysis;
     readonly sessionAnalysisRepositoryOf?: (sessionAnalysisFolder: string | undefined) => ForLoadingSessionAnalysis;
     readonly clock?: ForTellingTime;
+    readonly usageRetryIntervalMs?: number;
     readonly workspaceSettings?: WorkspaceSettings;
     readonly charterRepository?: ForManagingCharter;
     readonly localRepo?: ForManagingLocalOutput;
@@ -283,7 +285,7 @@ export function runningCharterOf(
       workPlanRepository,
       sessionAnalysisRepositoryOf?.(settings.sessionAnalysisFolder) ?? sessionAnalysisRepository,
       clock,
-      { agents: settings.agents },
+      { agents: settings.agents, usageRetryIntervalMs },
       progressReporter,
       mcpServerCaller,
     );

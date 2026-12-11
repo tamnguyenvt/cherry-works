@@ -8,6 +8,11 @@ export interface RuntimeSettings {
   /** Which agents the repository chose: what an evaluation picks its
    *  agent among (EVAL-FR-036). */
   readonly agents: readonly string[];
+  /** How long `cw work` waits before trying a session again where the usage
+   *  ran out naming no time it comes back, or a time already past: a whole
+   *  number of milliseconds above 0 and at most a day; 15 minutes where none
+   *  is given (CORE-FR-259). */
+  readonly usageRetryIntervalMs?: number | undefined;
 }
 
 /**

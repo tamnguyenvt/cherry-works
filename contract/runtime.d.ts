@@ -967,8 +967,22 @@ interface PromptUsage {
 
 /** How one session ended, as the command line reports it. */
 interface AgentSessionEnd {
+    /** What it is resumed by. */
+    readonly sessionId: string;
     /** The session's last message, or what the command line said of its error. */
     readonly lastMessageText: string;
+    /** Where it stopped because the developer's usage ran out: when the usage
+     *  comes back, where the limit named it (CORE-FR-259). */
+    readonly usageLimit?: UsageLimit;
+    /** Where it was asked to go on, and the command line holds no session of
+     *  that id to resume. */
+    readonly isSessionGone?: boolean;
+}
+
+/** The developer's usage run out, as the command line said it. */
+interface UsageLimit {
+    /** When it comes back; none where the limit named no time. */
+    readonly resetsAt?: Date;
 }
 
 /** What an adapter answering this port raises when promptfoo cannot be
@@ -1122,7 +1136,9 @@ declare class ClaudeCli extends AgentCli implements ForRunningAgentCli {
  * `claude -p` waits for them before it answers for as long as
  * `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` lets it, "0 to wait indefinitely", as
  * Claude Code's own command line says of it: so the session ends only once
- * every subagent it started has stopped (CORE-FR-249).
+ * every subagent it started has stopped (CORE-FR-249). Each session runs
+ * under an id of its own, which resumes it once the usage it stopped for
+ * comes back (CORE-FR-259).
  */
 declare class ClaudeSessions extends AgentCli implements ForRunningAgentSessions {
     #private;
@@ -1132,6 +1148,8 @@ declare class ClaudeSessions extends AgentCli implements ForRunningAgentSessions
     repoFolder: URL);
     isInstalled(): Promise<boolean>;
     runAgentSession(prompt: string): Promise<AgentSessionEnd>;
+    waitForUsage(usageRetryMoment: Date): Promise<void>;
+    resumeAgentSession(sessionId: string, prompt: string): Promise<AgentSessionEnd>;
 }
 
 /** Check the Codex CLI used by promptfoo without asking a model. */

@@ -111,7 +111,7 @@ test("every fault lives in the file of the part it is raised in, beside its base
 
 /** The verbs an operation, a method or a function may begin with. */
 const operationVerbs = new Set(
-  "add analyze answer append apply ask assert authorize build call check clean cleanup close collect compile compose connect copy count covers create decide decode delete describe diagnose edit encode ensure estimate evaluate execute explain fetch filter find forget format get grade group handle has inject install is keep lay list load make match merge move open parse pick plan predict preview print project pull read refuse register remove render renew report resolve rewrite run save search select serve set shorten show sign start stop store summarize supports take tell test throw update use validate wait wrap write".split(
+  "add analyze answer append apply ask assert authorize build call check clean cleanup close collect compile compose connect copy count covers create decide decode delete describe diagnose edit encode ensure estimate evaluate execute explain fetch filter find forget format get grade group handle has inject install is keep lay list load make match merge move open parse pick plan predict preview print project pull read refuse register remove render renew report resolve resume rewrite run save search select serve set shorten show sign start stop store summarize supports take tell test throw update use validate wait wrap write".split(
     " ",
   ),
 );
@@ -188,6 +188,9 @@ const externalKeysByPath: Readonly<Record<string, readonly string[]>> = {
     "cache_creation_input_tokens",
     "cache_read_input_tokens",
   ],
+  // The `result` message `claude -p --output-format stream-json` streams, as
+  // it names its text.
+  "module/runtime/infra/claude/claude-sessions.adapter.ts": ["result"],
   // What hexagonal-naming writes a fault raised as the person's with,
   // `{ internal: false }`.
   "module/shared/domain/models/domain.fault.ts": ["internal"],

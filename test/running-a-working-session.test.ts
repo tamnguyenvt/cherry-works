@@ -16,21 +16,43 @@ import { FileReaders } from "../src/module/shared/infra/file-readers.adapter.js"
  * A `claude` of the test's own, put first on the PATH: it answers `--version`;
  * given a prompt, it writes how it was run — its arguments, its folder and
  * the ceiling on waiting for subagents — into the folder it was put in, and
- * prints the JSON `claude -p` prints, the prompt `fail` stopping it with
- * status 3, and the prompt `null` printing only `null`.
+ * prints the lines `claude -p --output-format stream-json` prints, the
+ * prompt `fail` stopping it with status 3, the prompt `null` printing only
+ * `null`, the prompts `limit` and `limit-untimed` stopping it as the usage
+ * running out does, with and without the time it comes back, the prompt
+ * `warned` only warned of it, the prompt `long` streaming 2000 lines before
+ * its result, a session `forked` resumed going on under another id, and a
+ * session `gone` resumed stopping it as a
+ * session it holds none of does.
  */
 const FAKE_CLAUDE = `#!/usr/bin/env node
 const { writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { argv, env, cwd, exit, stdin, stdout, stderr } = require("node:process");
 if (argv.includes("--version")) { console.log("9.9.9 (Claude Code)"); exit(0); }
+const givenSessionId = argv[argv.indexOf(argv.includes("--resume") ? "--resume" : "--session-id") + 1];
+const sessionId = givenSessionId === "forked" ? "forked-anew" : givenSessionId;
+const printLine = (message) => stdout.write(JSON.stringify(message) + "\\n");
 let prompt = "";
 stdin.on("data", (chunk) => (prompt += chunk));
 stdin.on("end", () => {
   writeFileSync(join(env.CW_FAKE_CLAUDE_FOLDER, "run.json"), JSON.stringify({ args: argv.slice(2), folder: cwd(), ceiling: env.CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS }));
+  if (argv.includes("--resume") && sessionId === "gone") {
+    stderr.write("No conversation found with session ID: gone\\n");
+    printLine({ type: "result", subtype: "error_during_execution", is_error: true, session_id: "gone", errors: ["No conversation found with session ID: gone"] });
+    exit(1);
+  }
   if (prompt === "fail") { stderr.write("boom"); exit(3); }
   if (prompt === "null") { stdout.write("null"); return; }
-  stdout.write(JSON.stringify({ type: "result", is_error: false, result: "Finished: " + prompt }));
+  printLine({ type: "system", subtype: "init", session_id: sessionId });
+  if (prompt === "limit" || prompt === "limit-untimed") {
+    printLine({ type: "rate_limit_event", rate_limit_info: { status: "rejected", rateLimitType: "five_hour", ...(prompt === "limit" ? { resetsAt: 1765378800 } : {}) }, session_id: sessionId });
+    printLine({ type: "result", subtype: "success", is_error: true, result: "You've hit your limit", session_id: sessionId });
+    exit(1);
+  }
+  if (prompt === "long") for (let lineNumber = 0; lineNumber < 2000; lineNumber += 1) printLine({ type: "user", message: { content: "x".repeat(500) }, session_id: sessionId });
+  if (prompt === "warned") printLine({ type: "rate_limit_event", rate_limit_info: { status: "allowed_warning", resetsAt: 1765378800 }, session_id: sessionId });
+  printLine({ type: "result", subtype: "success", is_error: false, result: "Finished: " + prompt, session_id: sessionId });
 });
 `;
 
@@ -57,8 +79,11 @@ test("a working session runs claude -p in the repository, every tool run with no
     const repoFolder = await realpath(await mkdtemp(join(tmpdir(), "cw-work-repo-")));
     try {
       const agentSessionEnd = await new ClaudeSessions(pathToFileURL(`${repoFolder}/`)).runAgentSession("work");
-      assert.deepEqual(agentSessionEnd, { lastMessageText: "Finished: work" });
       const { args, folder, ceiling } = JSON.parse(await readFile(join(fakeFolder, "run.json"), "utf8"));
+      // Each session is started under an id of cw's own, which resumes it.
+      const sessionId = args[args.indexOf("--session-id") + 1];
+      assert.match(sessionId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      assert.deepEqual(agentSessionEnd, { sessionId, lastMessageText: "Finished: work" });
       assert.equal(args[0], "-p");
       assert.deepEqual(args.slice(args.indexOf("--permission-mode"), args.indexOf("--permission-mode") + 2), [
         "--permission-mode",
@@ -78,7 +103,49 @@ test("a working session that stops with an error ends saying the error (CORE Sto
     assert.match(failedAgentSessionEnd.lastMessageText, /stopped with status 3: boom/);
     // JSON that is no object with a "result" text is no answer either.
     const nullAgentSessionEnd = await new ClaudeSessions(pathToFileURL(`${tmpdir()}/`)).runAgentSession("null");
-    assert.deepEqual(nullAgentSessionEnd, { lastMessageText: "" });
+    assert.equal(nullAgentSessionEnd.lastMessageText, "");
+  });
+});
+
+test("a working session stopped because the usage ran out says so, and when it comes back where the limit named it; a warning alone is no stop (CORE Story 75 scenario 2, scenario 3)", async () => {
+  await withFakeClaude(async () => {
+    const claudeSessions = new ClaudeSessions(pathToFileURL(`${tmpdir()}/`));
+    const timedAgentSessionEnd = await claudeSessions.runAgentSession("limit");
+    assert.equal(timedAgentSessionEnd.lastMessageText, "You've hit your limit");
+    assert.deepEqual(timedAgentSessionEnd.usageLimit, { resetsAt: new Date(1765378800 * 1000) });
+    assert.deepEqual((await claudeSessions.runAgentSession("limit-untimed")).usageLimit, {});
+    // A stream read line by line as it comes, however long, keeps the last
+    // result.
+    assert.equal((await claudeSessions.runAgentSession("long")).lastMessageText, "Finished: long");
+    const warnedAgentSessionEnd = await claudeSessions.runAgentSession("warned");
+    assert.equal(warnedAgentSessionEnd.usageLimit, undefined);
+    assert.equal(warnedAgentSessionEnd.lastMessageText, "Finished: warned");
+  });
+});
+
+test("the usage is waited out till the moment named, and not at all for one past (CORE Story 75 scenario 2)", async () => {
+  const claudeSessions = new ClaudeSessions(pathToFileURL(`${tmpdir()}/`));
+  const waitStartMs = Date.now();
+  await claudeSessions.waitForUsage(new Date(waitStartMs + 50));
+  assert.ok(Date.now() >= waitStartMs + 50);
+  const pastWaitStartMs = Date.now();
+  await claudeSessions.waitForUsage(new Date(pastWaitStartMs - 60_000));
+  assert.ok(Date.now() - pastWaitStartMs < 200);
+});
+
+test("a working session is resumed by its id; one claude holds no session of is gone (CORE Story 75 scenario 2, scenario 4)", async () => {
+  await withFakeClaude(async (fakeFolder) => {
+    const claudeSessions = new ClaudeSessions(pathToFileURL(`${tmpdir()}/`));
+    const resumedAgentSessionEnd = await claudeSessions.resumeAgentSession("kept", "go on");
+    const { args } = JSON.parse(await readFile(join(fakeFolder, "run.json"), "utf8"));
+    assert.deepEqual(args.slice(args.indexOf("--resume"), args.indexOf("--resume") + 2), ["--resume", "kept"]);
+    assert.equal(args.includes("--session-id"), false);
+    assert.deepEqual(resumedAgentSessionEnd, { sessionId: "kept", lastMessageText: "Finished: go on" });
+    // The id the stream names is the one answered, where it names another.
+    assert.equal((await claudeSessions.resumeAgentSession("forked", "go on")).sessionId, "forked-anew");
+    const goneAgentSessionEnd = await claudeSessions.resumeAgentSession("gone", "go on");
+    assert.equal(goneAgentSessionEnd.isSessionGone, true);
+    assert.equal(goneAgentSessionEnd.usageLimit, undefined);
   });
 });
 

@@ -941,10 +941,21 @@
       }
     },
     {
-      "id": "CORE Story 74",
-      "title": "Hand a request over and have it worked to the end with `/cw-work-to-dead`",
+      "id": "CORE Story 75",
+      "title": "Wait out a Claude usage limit and go on where the work stopped",
       "dependsOn": [
         "CORE Story 73"
+      ],
+      "evidence": {
+        "summary": "cw work --non-interactive waits out a usage limit, till its time or every 15 minutes, then resumes the same session; pnpm test 1187/1187.",
+        "date": "2026-12-11"
+      }
+    },
+    {
+      "id": "CORE Story 74",
+      "title": "Hand a request over once and have it worked to the end with `cw work`",
+      "dependsOn": [
+        "CORE Story 75"
       ]
     }
   ]
