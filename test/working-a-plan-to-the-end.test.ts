@@ -20,23 +20,24 @@ import { authoringCharterOf, commandLineOf, runningCharterOf } from "./use-cases
 
 const planUrl = new URL("file:///repo/work/plan.json");
 
-/** A story of the plan as it is listed: a prompt that builds it, where it
- *  stands, and whatever else the plan holds of it. */
+/** A story of the plan as it is listed: where it stands, and whatever else
+ *  the plan holds of it. */
 interface PlannedStory {
   readonly id: string;
   readonly title?: string;
-  readonly prompt?: string;
   readonly status?: string;
   readonly dependsOn?: readonly string[];
 }
 
+/** The command the plans of these tests name to build their next story. */
+const implementCommand = "/build-next";
+
 const planTextOf = (plannedStories: readonly PlannedStory[]) =>
-  `${JSON.stringify({ stories: plannedStories }, null, 2)}\n`;
+  `${JSON.stringify({ commands: { implement: implementCommand }, stories: plannedStories }, null, 2)}\n`;
 
 const storyOf = (storyNumber: number, extraFields: Partial<PlannedStory> = {}): PlannedStory => ({
   id: `Story ${storyNumber}`,
   title: `Title ${storyNumber}`,
-  prompt: `/build-it Story ${storyNumber}`,
   status: "Todo",
   ...extraFields,
 });
@@ -45,14 +46,15 @@ const twoStories: readonly PlannedStory[] = [storyOf(1), storyOf(2)];
 
 /**
  * A folder with no charter holding this plan, and `cw work` over it, each
- * session doing what `workSession` does with its prompt: `markStoryDone`
- * writes a story's status `Done` into the plan, as a prompt that builds it
- * would.
+ * session doing what `workSession` does, told the id of the first story not
+ * done as the session starts — the one the implement command would build, or
+ * the prompt typed where there is no plan: `markStoryDone` writes a story's
+ * status `Done` into the plan, as the command that builds it would.
  */
 const workingOver = (
   plannedStories: readonly PlannedStory[],
   workSession: (
-    prompt: string,
+    nextStoryId: string,
     markStoryDone: (storyId: string) => void,
     resumedSessionId: string | undefined,
   ) => HeldAgentSessionEnd | Promise<HeldAgentSessionEnd>,
@@ -75,7 +77,14 @@ const workingOver = (
   let currentMoment = new Date("2026-12-10T12:00:00Z");
   const clock: ForTellingTime = { tellTime: () => currentMoment };
   const agentSessions = new InMemoryAgentSessions(
-    (prompt, resumedSessionId) => workSession(prompt, markStoryDone, resumedSessionId),
+    (prompt, resumedSessionId) =>
+      workSession(
+        prompt === implementCommand
+          ? (currentStories.find((story) => story.status !== "Done")?.id ?? "no story")
+          : prompt,
+        markStoryDone,
+        resumedSessionId,
+      ),
     isClaudeInstalled,
     (usageRetryMoment) => {
       if (usageRetryMoment > currentMoment) currentMoment = usageRetryMoment;
@@ -100,9 +109,6 @@ const workingOver = (
   );
   return { charterRuntimeApp, agentSessions, cli, fileReaders, progressReporter, clock };
 };
-
-/** The id of the story a session's prompt builds. */
-const storyIdOf = (prompt: string) => /^\/build-it (.+)$/.exec(prompt)![1]!;
 
 /** How a session ended, saying this last. */
 const agentSessionEndOf = (lastMessageText = "Finished."): HeldAgentSessionEnd => ({ lastMessageText });
@@ -145,39 +151,42 @@ const workRunReportOf = async (workingRun: ReturnType<typeof workingOver>, planO
   return workRunReportDTO.data;
 };
 
-test("cw work starts one fresh session for the first story holding a prompt and not done, given its prompt as written (CORE Story 73 scenario 1)", async () => {
-  const workingRun = workingOver([storyOf(1, { status: "Done" }), storyOf(2), storyOf(3)], (prompt, markStoryDone) => {
-    markStoryDone(storyIdOf(prompt));
-    return agentSessionEndOf();
-  });
+test("cw work starts one fresh session given the plan's implement command as written, nothing of which story (CORE Story 73 scenario 1, CORE Story 76 scenario 1)", async () => {
+  const workingRun = workingOver(
+    [storyOf(1, { status: "Done" }), storyOf(2), storyOf(3)],
+    (nextStoryId, markStoryDone) => {
+      markStoryDone(nextStoryId);
+      return agentSessionEndOf();
+    },
+  );
   await workRunReportOf(workingRun);
-  assert.deepEqual(workingRun.agentSessions.prompts, ["/build-it Story 2", "/build-it Story 3"]);
+  assert.deepEqual(workingRun.agentSessions.prompts, [implementCommand, implementCommand]);
   assert.deepEqual(workingRun.agentSessions.resumedSessionIds, []);
 });
 
 test("a session is over only once the subagents it started have stopped: a story they mark done after it stopped is done (CORE Story 73 scenario 2)", async () => {
-  const workingRun = workingOver(twoStories, async (prompt, markStoryDone) => {
+  const workingRun = workingOver(twoStories, async (nextStoryId, markStoryDone) => {
     // The session has stopped; a subagent it started still runs, and is
     // waited for before the session counts as over.
     await new Promise((resolve) => setTimeout(resolve, 5));
-    markStoryDone(storyIdOf(prompt));
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(workingRun);
   assert.equal(workRunReport.isEveryStoryDone, true);
 });
 
-test("each story the plan, read again, marks Done starts the next session, until every story is done (CORE Story 73 scenario 3)", async () => {
-  const workingRun = workingOver([...twoStories, storyOf(3)], (prompt, markStoryDone) => {
-    markStoryDone(storyIdOf(prompt));
+test("each story the plan, read again, marks Done starts the next session on the same command, until every story is done (CORE Story 73 scenario 3, CORE Story 76 scenario 2)", async () => {
+  const workingRun = workingOver([...twoStories, storyOf(3)], (nextStoryId, markStoryDone) => {
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(workingRun);
-  assert.deepEqual(workingRun.agentSessions.prompts.map(storyIdOf), ["Story 1", "Story 2", "Story 3"]);
+  assert.equal(workingRun.agentSessions.prompts.length, 3);
   assert.equal(workRunReport.isEveryStoryDone, true);
 });
 
-test("a session that ended with no error and left its story not Done in the plan has not done it, and stops the run (CORE Story 73 scenario 4)", async () => {
+test("a session that ended with no error and left no story newly Done in the plan has done none, and stops the run at the first not done (CORE Story 73 scenario 4, CORE Story 76 scenario 3)", async () => {
   const workingRun = workingOver(twoStories, () => agentSessionEndOf("Blocked on a failing check."));
   const workRunReport = await workRunReportOf(workingRun);
   assert.equal(workingRun.agentSessions.prompts.length, 1);
@@ -186,24 +195,57 @@ test("a session that ended with no error and left its story not Done in the plan
   assert.equal(workRunReport.workStoryReports[0]!.data.stopReason, "Blocked on a failing check.");
 });
 
-test("stories with no prompt are left alone, and no dependency is read: the others are worked in the file's order (CORE Story 73 scenario 5)", async () => {
+test("no dependency is read: which story a session builds is the command's to choose (CORE Story 73 scenario 5)", async () => {
   const workingRun = workingOver(
-    [
-      storyOf(1, { dependsOn: ["Story 3"] }),
-      { id: "Story 2", title: "Title 2", status: "Todo" },
-      storyOf(3, { dependsOn: [] }),
-    ],
-    (prompt, markStoryDone) => {
-      markStoryDone(storyIdOf(prompt));
+    [storyOf(1, { dependsOn: ["Story 2"] }), storyOf(2, { dependsOn: [] })],
+    (_nextStoryId, markStoryDone) => {
+      // The command builds Story 2 first, as the dependency says.
+      markStoryDone(workingRun.agentSessions.prompts.length === 1 ? "Story 2" : "Story 1");
       return agentSessionEndOf();
     },
   );
   const workRunReport = await workRunReportOf(workingRun);
-  assert.deepEqual(workingRun.agentSessions.prompts.map(storyIdOf), ["Story 1", "Story 3"]);
-  assert.deepEqual(
-    workRunReport.workStoryReports.map(({ data: { id } }) => id),
-    ["Story 1", "Story 3"],
-  );
+  assert.equal(workingRun.agentSessions.prompts.length, 2);
+  assert.equal(workRunReport.isEveryStoryDone, true);
+  assert.deepEqual(workingRun.progressReporter.reports, [
+    "Story 2 done · 1 of 2 stories done\n",
+    "Story 1 done · 2 of 2 stories done\n",
+  ]);
+});
+
+test("a session that makes more than one story Done says each done, and the run goes on (CORE Story 76 scenario 2)", async () => {
+  const workingRun = workingOver([...twoStories, storyOf(3)], (nextStoryId, markStoryDone) => {
+    if (nextStoryId === "Story 1") {
+      markStoryDone("Story 1");
+      markStoryDone("Story 2");
+    } else markStoryDone(nextStoryId);
+    return agentSessionEndOf();
+  });
+  const workRunReport = await workRunReportOf(workingRun);
+  assert.equal(workingRun.agentSessions.prompts.length, 2);
+  assert.equal(workRunReport.isEveryStoryDone, true);
+  assert.deepEqual(workingRun.progressReporter.reports, [
+    "Story 1 done · 2 of 3 stories done\n",
+    "Story 2 done · 2 of 3 stories done\n",
+    "Story 3 done · 3 of 3 stories done\n",
+  ]);
+});
+
+test("the implement command is handed over as written, its spaces kept (CORE Story 76 scenario 1, CORE-FR-251)", async () => {
+  const workingRun = workingOver(twoStories, () => agentSessionEndOf("Stopped."), {
+    planText: '{ "commands": { "implement": "  /build-next --fast\\n" }, "stories": [{ "id": "Story 1" }] }',
+  });
+  await workRunReportOf(workingRun);
+  assert.deepEqual(workingRun.agentSessions.prompts, ["  /build-next --fast\n"]);
+});
+
+test("a story with no status is not done, and is built (CORE-FR-250)", async () => {
+  const workingRun = workingOver([{ id: "Story 1", title: "Title 1" }], (nextStoryId, markStoryDone) => {
+    markStoryDone(nextStoryId);
+    return agentSessionEndOf();
+  });
+  const workRunReport = await workRunReportOf(workingRun);
+  assert.equal(workingRun.agentSessions.prompts.length, 1);
   assert.equal(workRunReport.isEveryStoryDone, true);
 });
 
@@ -215,21 +257,21 @@ test("a session over whose story is not done stops the run: no other session, th
   assert.match(writtenTexts.join(""), /Story 1.*Title 1: stopped[\s\S]*A check still fails\./);
 });
 
-test("a session that stopped saying nothing, its story not done, stops the run saying so (CORE Story 73 scenario 6)", async () => {
+test("a session that stopped saying nothing, no story made done, stops the run saying so (CORE Story 73 scenario 6)", async () => {
   const workRunReport = await workRunReportOf(workingOver(twoStories, () => agentSessionEndOf("")));
   assert.equal(
     workRunReport.workStoryReports[0]!.data.stopReason,
-    "The session stopped with the story not done, and said nothing.",
+    "The session stopped with no story made done, and said nothing.",
   );
 });
 
 test("Claude Code failing mid-run stops it at that story, saying why, and the stories done before it are still answered (CORE Story 73 scenario 6, scenario 7)", async () => {
-  const workingRun = workingOver(twoStories, (prompt, markStoryDone) => {
-    if (storyIdOf(prompt) === "Story 2")
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone) => {
+    if (nextStoryId === "Story 2")
       throw new FailedAgentCliFault('"claude" could not be started: spawn EACCES', 'Check that "claude" runs here.', {
         internal: false,
       });
-    markStoryDone(storyIdOf(prompt));
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(workingRun);
@@ -243,10 +285,10 @@ test("Claude Code failing mid-run stops it at that story, saying why, and the st
 });
 
 test("an internal fault mid-run stops the run at that story in the system's own words, and is logged for whoever runs it (CORE Story 73 scenario 6)", async () => {
-  const workingRun = workingOver(twoStories, (prompt, markStoryDone) => {
-    if (storyIdOf(prompt) === "Story 2")
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone) => {
+    if (nextStoryId === "Story 2")
       throw new FailedAgentCliFault("/Users/someone/.claude broke while starting", "Look at the machine.");
-    markStoryDone(storyIdOf(prompt));
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(workingRun);
@@ -254,25 +296,23 @@ test("an internal fault mid-run stops the run at that story in the system's own 
   assert.match(workingRun.progressReporter.problems.join(""), /\/Users\/someone\/\.claude broke while starting/);
 });
 
-test("a session that takes its story out of the plan stops the run, and the story is still answered as stopped, with its title and why (CORE Story 73 scenario 6, scenario 7)", async () => {
+test("a session that takes every story not done out of the plan leaves every story done: the run ends (CORE Story 73 scenario 3)", async () => {
   const workingRun = workingOver(twoStories, () => {
-    workingRun.fileReaders.writeFile(planUrl, planTextOf([storyOf(2)]));
-    return agentSessionEndOf("Took it out.");
+    workingRun.fileReaders.writeFile(planUrl, planTextOf([storyOf(1, { status: "Done" })]));
+    return agentSessionEndOf("Took Story 2 out.");
   });
   const workRunReport = await workRunReportOf(workingRun);
+  assert.equal(workRunReport.isEveryStoryDone, true);
   assert.deepEqual(
-    workRunReport.workStoryReports.map(({ data: { id, title, state, stopReason } }) => [id, title, state, stopReason]),
-    [
-      ["Story 2", "Title 2", "notStarted", undefined],
-      ["Story 1", "Title 1", "stopped", "Took it out."],
-    ],
+    workRunReport.workStoryReports.map(({ data: { id, state } }) => [id, state]),
+    [["Story 1", "done"]],
   );
 });
 
 test("a session that leaves the plan unreadable stops the run at its story, saying why, and the stories done before it are still answered (CORE Story 73 scenario 6, scenario 7)", async () => {
-  const workingRun = workingOver(twoStories, (prompt, markStoryDone) => {
-    if (storyIdOf(prompt) === "Story 2") workingRun.fileReaders.writeFile(planUrl, "{ not json");
-    else markStoryDone(storyIdOf(prompt));
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone) => {
+    if (nextStoryId === "Story 2") workingRun.fileReaders.writeFile(planUrl, "{ not json");
+    else markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(workingRun);
@@ -284,8 +324,8 @@ test("a session that leaves the plan unreadable stops the run at its story, sayi
 });
 
 test("cw work answers once when it ends, each story done, not started or stopped, and exits 0 only where every story is done (CORE Story 73 scenario 7)", async () => {
-  const doneRun = workingOver(twoStories, (prompt, markStoryDone) => {
-    markStoryDone(storyIdOf(prompt));
+  const doneRun = workingOver(twoStories, (nextStoryId, markStoryDone) => {
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const doneWork = await runWork(doneRun.cli, ["work", "work/plan.json"]);
@@ -300,9 +340,9 @@ test("cw work answers once when it ends, each story done, not started or stopped
     "Story 2 done · 2 of 2 stories done\n",
   ]);
 
-  const stoppedRun = workingOver([...twoStories, storyOf(3)], (prompt, markStoryDone) => {
-    if (storyIdOf(prompt) === "Story 2") return agentSessionEndOf("Stuck.");
-    markStoryDone(storyIdOf(prompt));
+  const stoppedRun = workingOver([...twoStories, storyOf(3)], (nextStoryId, markStoryDone) => {
+    if (nextStoryId === "Story 2") return agentSessionEndOf("Stuck.");
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const stoppedWork = await runWork(stoppedRun.cli, ["work", "work/plan.json"]);
@@ -313,7 +353,7 @@ test("cw work answers once when it ends, each story done, not started or stopped
   assert.match(stoppedAnswerText, /The run stopped before every story was done\./);
 });
 
-test("a plan every story of which is done starts no session, and answers that every story is done (CORE Story 73 scenario 8)", async () => {
+test("a plan every story of which is done starts no session, and answers that every story is done (CORE Story 73 scenario 8, CORE Story 76 scenario 5)", async () => {
   const workingRun = workingOver([storyOf(1, { status: "Done" }), storyOf(2, { status: "Done" })], () =>
     assert.fail("no session starts"),
   );
@@ -322,17 +362,35 @@ test("a plan every story of which is done starts no session, and answers that ev
   assert.match(writtenTexts.join(""), /Every story is done\./);
 });
 
-test("cw work is refused, starting no session, naming why: a plan it cannot read, a folder, no Claude Code; a plan refused shows one as it is written (CORE Story 73 scenario 9)", async () => {
+test("cw work is refused, starting no session, naming why: a plan it cannot read, no implement command, an unknown status, a folder, no Claude Code; a plan refused shows one as it is written (CORE Story 73 scenario 9, CORE Story 76 scenario 4)", async () => {
   const noSession = () => assert.fail("no session starts");
   const refusals: readonly [ReturnType<typeof workingOver>, RegExp][] = [
     [workingOver(twoStories, noSession, { planText: "{ not json" }), /cannot be read as a plan: it is no JSON/],
-    [workingOver(twoStories, noSession, { planText: '{ "tasks": [] }' }), /holds no "stories" list/],
     [
-      workingOver(twoStories, noSession, { planText: '{ "stories": [{ "title": "No id" }] }' }),
+      workingOver(twoStories, noSession, { planText: '{ "commands": { "implement": "/build-next" }, "tasks": [] }' }),
+      /holds no "stories" list/,
+    ],
+    [
+      workingOver(twoStories, noSession, {
+        planText: '{ "commands": { "implement": "/build-next" }, "stories": [{ "title": "No id" }] }',
+      }),
       /a story is not \{ "id" \}/,
     ],
     [
-      workingOver(twoStories, noSession, { planText: '{ "stories": [{ "id": "Story 1", "prompt": 7 }] }' }),
+      workingOver(twoStories, noSession, { planText: '{ "stories": [{ "id": "Story 1", "status": "Todo" }] }' }),
+      /names no "commands": \{ "implement" \}/,
+    ],
+    [
+      workingOver(twoStories, noSession, {
+        planText: '{ "commands": { "implement": " " }, "stories": [{ "id": "Story 1" }] }',
+      }),
+      /names no "commands": \{ "implement" \}/,
+    ],
+    [
+      workingOver(twoStories, noSession, {
+        planText:
+          '{ "commands": { "implement": "/build-next" }, "stories": [{ "id": "Story 1", "status": "Finished" }] }',
+      }),
       /a story is not \{ "id" \}/,
     ],
     [workingOver(twoStories, noSession, { isClaudeInstalled: false }), /Claude Code's own command line/],
@@ -354,7 +412,7 @@ test("cw work is refused, starting no session, naming why: a plan it cannot read
     if (!refusalPattern.source.includes("Claude Code"))
       assert.match(
         writtenTexts.join(""),
-        /\{ "stories": \[\{ "id": "Story 1", "title": "First", "prompt": "Build Story 1"/,
+        /\{ "commands": \{ "implement": "\/build-next-story" \}, "stories": \[\{ "id": "Story 1", "title": "First", "status": "Todo" \}\] \}/,
       );
     assert.deepEqual(workingRun.agentSessions.prompts, []);
   }
@@ -412,13 +470,13 @@ test("cw work with a prompt is refused, starting no session, where Claude Code c
 });
 
 test("what follows cw work is a plan where it names a .json file there, else a prompt (CORE Story 75 scenario 1)", async () => {
-  const workingRun = workingOver(twoStories, (prompt, markStoryDone) => {
-    if (prompt.startsWith("/build-it ")) markStoryDone(storyIdOf(prompt));
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone) => {
+    if (nextStoryId.startsWith("Story ")) markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const planRun = await runWork(workingRun.cli, ["work", "work/plan.json"]);
   assert.equal(planRun.exitCode, EXIT_OK);
-  assert.deepEqual(workingRun.agentSessions.prompts.map(storyIdOf), ["Story 1", "Story 2"]);
+  assert.deepEqual(workingRun.agentSessions.prompts, [implementCommand, implementCommand]);
   const promptRun = await runWork(workingRun.cli, ["work", "work/nope.json"]);
   assert.equal(promptRun.exitCode, EXIT_OK);
   assert.equal(workingRun.agentSessions.prompts.at(-1), "work/nope.json");
@@ -429,11 +487,11 @@ test("what follows cw work is a plan where it names a .json file there, else a p
 
 test("a session stopped because the usage ran out is not stopped: the run says it waits till the time named, starts nothing before, then resumes that same session (CORE Story 75 scenario 2)", async () => {
   const usageBackMoment = new Date("2026-12-10T15:00:00Z");
-  const workingRun = workingOver(twoStories, (prompt, markStoryDone, resumedSessionId) => {
-    if (resumedSessionId === undefined && storyIdOf(prompt) === "Story 1") return usageRunOutEndOf(usageBackMoment);
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone, resumedSessionId) => {
+    if (resumedSessionId === undefined && nextStoryId === "Story 1") return usageRunOutEndOf(usageBackMoment);
     // Nothing is resumed or started before the usage comes back.
     assert.ok(workingRun.clock.tellTime() >= usageBackMoment);
-    markStoryDone(resumedSessionId === undefined ? storyIdOf(prompt) : "Story 1");
+    markStoryDone(resumedSessionId === undefined ? nextStoryId : "Story 1");
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(workingRun);
@@ -449,8 +507,8 @@ test("a session stopped because the usage ran out is not stopped: the run says i
 
 test("the usage run out with no time said for its return: the run tries again at intervals, with no limit, until the session goes on (CORE Story 75 scenario 3)", async () => {
   let usageRunOutCount = 0;
-  const workingRun = workingOver(twoStories, (prompt, markStoryDone, resumedSessionId) => {
-    if (resumedSessionId !== undefined || storyIdOf(prompt) === "Story 1") {
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone, resumedSessionId) => {
+    if (resumedSessionId !== undefined || nextStoryId === "Story 1") {
       // Out three times over: once started, then twice more resumed.
       if (usageRunOutCount < 3) {
         usageRunOutCount += 1;
@@ -459,7 +517,7 @@ test("the usage run out with no time said for its return: the run tries again at
       markStoryDone("Story 1");
       return agentSessionEndOf();
     }
-    markStoryDone(storyIdOf(prompt));
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(workingRun);
@@ -477,10 +535,10 @@ test("the usage run out with no time said for its return: the run tries again at
 });
 
 test("a usage limit naming a time already past is tried again one interval from now, saying so (CORE Story 75 scenario 3)", async () => {
-  const workingRun = workingOver(twoStories, (prompt, markStoryDone, resumedSessionId) => {
-    if (resumedSessionId === undefined && storyIdOf(prompt) === "Story 1")
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone, resumedSessionId) => {
+    if (resumedSessionId === undefined && nextStoryId === "Story 1")
       return usageRunOutEndOf(new Date("2026-12-10T11:00:00Z"));
-    markStoryDone(resumedSessionId === undefined ? storyIdOf(prompt) : "Story 1");
+    markStoryDone(resumedSessionId === undefined ? nextStoryId : "Story 1");
     return agentSessionEndOf();
   });
   await workRunReportOf(workingRun);
@@ -495,12 +553,12 @@ test("the interval a run tries again at, where the limit named no time, is the o
   let usageRunOutCount = 0;
   const workingRun = workingOver(
     twoStories,
-    (prompt, markStoryDone, resumedSessionId) => {
-      if (resumedSessionId === undefined && storyIdOf(prompt) === "Story 1" && usageRunOutCount === 0) {
+    (nextStoryId, markStoryDone, resumedSessionId) => {
+      if (resumedSessionId === undefined && nextStoryId === "Story 1" && usageRunOutCount === 0) {
         usageRunOutCount += 1;
         return usageRunOutEndOf();
       }
-      markStoryDone(resumedSessionId === undefined ? storyIdOf(prompt) : "Story 1");
+      markStoryDone(resumedSessionId === undefined ? nextStoryId : "Story 1");
       return agentSessionEndOf();
     },
     { usageRetryIntervalMs: 5 * 60 * 1000 },
@@ -525,43 +583,43 @@ test("an interval to try again at that is no whole number of milliseconds above 
     }
 });
 
-test("a session resumed is told only that the usage is back and to go on; one that can no longer be resumed is started fresh on the same prompt (CORE Story 75 scenario 4)", async () => {
-  const resumedRun = workingOver(twoStories, (prompt, markStoryDone, resumedSessionId) => {
-    if (resumedSessionId === undefined && storyIdOf(prompt) === "Story 1") return usageRunOutEndOf();
-    markStoryDone(resumedSessionId === undefined ? storyIdOf(prompt) : "Story 1");
+test("a session resumed is told only that the usage is back and to go on; one that can no longer be resumed is started fresh on the same command (CORE Story 75 scenario 4)", async () => {
+  const resumedRun = workingOver(twoStories, (nextStoryId, markStoryDone, resumedSessionId) => {
+    if (resumedSessionId === undefined && nextStoryId === "Story 1") return usageRunOutEndOf();
+    markStoryDone(resumedSessionId === undefined ? nextStoryId : "Story 1");
     return agentSessionEndOf();
   });
   await workRunReportOf(resumedRun);
   assert.equal(resumedRun.agentSessions.prompts[1], "Your Claude usage has come back. Go on from where you stopped.");
 
-  const goneRun = workingOver(twoStories, (prompt, markStoryDone, resumedSessionId) => {
+  const goneRun = workingOver(twoStories, (nextStoryId, markStoryDone, resumedSessionId) => {
     if (resumedSessionId !== undefined)
       return {
         lastMessageText: `No conversation found with session ID: ${resumedSessionId}`,
         hasEndedInError: true,
         isSessionGone: true,
       };
-    if (storyIdOf(prompt) === "Story 1" && goneRun.agentSessions.prompts.length === 1) return usageRunOutEndOf();
-    markStoryDone(storyIdOf(prompt));
+    if (nextStoryId === "Story 1" && goneRun.agentSessions.prompts.length === 1) return usageRunOutEndOf();
+    markStoryDone(nextStoryId);
     return agentSessionEndOf();
   });
   const workRunReport = await workRunReportOf(goneRun);
   assert.equal(workRunReport.isEveryStoryDone, true);
-  assert.deepEqual(goneRun.agentSessions.prompts.slice(2), ["/build-it Story 1", "/build-it Story 2"]);
+  assert.deepEqual(goneRun.agentSessions.prompts.slice(2), [implementCommand, implementCommand]);
 });
 
 test("the run prints one line each time a story is done, stops, or waits for usage, naming the story and how many are done, then ends on its one answer (CORE Story 75 scenario 5)", async () => {
   const usageBackMoment = new Date("2026-12-10T15:00:00Z");
-  const workingRun = workingOver([...twoStories, storyOf(3)], (prompt, markStoryDone, resumedSessionId) => {
+  const workingRun = workingOver([...twoStories, storyOf(3)], (nextStoryId, markStoryDone, resumedSessionId) => {
     if (resumedSessionId !== undefined) {
       markStoryDone("Story 2");
       return agentSessionEndOf();
     }
-    if (storyIdOf(prompt) === "Story 1") {
+    if (nextStoryId === "Story 1") {
       markStoryDone("Story 1");
       return agentSessionEndOf();
     }
-    if (storyIdOf(prompt) === "Story 2") return usageRunOutEndOf(usageBackMoment);
+    if (nextStoryId === "Story 2") return usageRunOutEndOf(usageBackMoment);
     return agentSessionEndOf("Blocked.");
   });
   await workRunReportOf(workingRun);

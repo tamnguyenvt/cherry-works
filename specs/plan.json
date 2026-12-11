@@ -1,8 +1,12 @@
 {
+  "commands": {
+    "implement": "/sdd-non-interactive-implement"
+  },
   "stories": [
     {
       "id": "CORE Story 1",
       "title": "Author a charter and put the agent under it",
+      "status": "Done",
       "dependsOn": [],
       "evidence": {
         "summary": "Proved by pnpm test twice on fix/quality-after-handoff-leftovers over 9b0d4b8 (typecheck, dependency rules, Biome, builds, tests): 1034 pass, 0 fail, 0 skipped; each scenario held by the tests whose labels cite it; specs check passed",
@@ -12,6 +16,7 @@
     {
       "id": "CORE Story 2",
       "title": "Adopt shared governance without copying files",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 1"
       ],
@@ -23,6 +28,7 @@
     {
       "id": "CORE Story 3",
       "title": "Trust the charter, and prove it in CI",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 1"
       ],
@@ -34,6 +40,7 @@
     {
       "id": "CORE Story 4",
       "title": "Create a correctly-shaped primitive without looking anything up",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 1"
       ],
@@ -45,6 +52,7 @@
     {
       "id": "CORE Story 5",
       "title": "See what the charter holds and why each rule comes up",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 1"
       ],
@@ -56,6 +64,7 @@
     {
       "id": "CORE Story 6",
       "title": "Author, edit and delete a primitive without looking anything up",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 5"
       ],
@@ -67,6 +76,7 @@
     {
       "id": "CORE Story 7",
       "title": "Build, preview and check the repository's health",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 5"
       ],
@@ -78,6 +88,7 @@
     {
       "id": "CORE Story 8",
       "title": "Install, see and remove charters from a charter source",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 5",
         "CORE Story 2"
@@ -90,6 +101,7 @@
     {
       "id": "CORE Story 9",
       "title": "Write, run and correct the self-regression tests",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 5",
         "CORE Story 3"
@@ -102,6 +114,7 @@
     {
       "id": "CORE Story 10",
       "title": "Write a primitive with no terminal to answer at",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 4"
       ],
@@ -113,6 +126,7 @@
     {
       "id": "CORE Story 11",
       "title": "Ask a kind what it requires, rather than being told",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 10"
       ],
@@ -124,6 +138,7 @@
     {
       "id": "CORE Story 12",
       "title": "The instructions arrive with the engine, not with the repository",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 10"
       ],
@@ -135,6 +150,7 @@
     {
       "id": "CORE Story 13",
       "title": "Install `cw` with one command and use it in any repository",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 1"
       ],
@@ -146,6 +162,7 @@
     {
       "id": "CORE Story 14",
       "title": "Know which `cw` is running, and move to another",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 13"
       ],
@@ -157,6 +174,7 @@
     {
       "id": "CORE Story 15",
       "title": "Publish a release that users can trust",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 13"
       ],
@@ -168,6 +186,7 @@
     {
       "id": "CORE Story 16",
       "title": "Open every primitive as it was compiled",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 1"
       ],
@@ -179,6 +198,7 @@
     {
       "id": "CORE Story 17",
       "title": "Declare where knowledge lives once, and point any primitive at it",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 16"
       ],
@@ -190,6 +210,7 @@
     {
       "id": "CORE Story 18",
       "title": "Sign in to every mcp origin as yourself",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 17"
       ],
@@ -201,6 +222,7 @@
     {
       "id": "CORE Story 19",
       "title": "Give the agent one server that reaches every mcp origin",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 17"
       ],
@@ -212,6 +234,7 @@
     {
       "id": "CORE Story 20",
       "title": "Hold a subagent to the mcp origins it lists",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 19"
       ],
@@ -223,6 +246,7 @@
     {
       "id": "CORE Story 21",
       "title": "Keep a script or a template in the charter, and get the file it is",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 16"
       ],
@@ -234,6 +258,7 @@
     {
       "id": "CORE Story 22",
       "title": "Point any primitive at a script or a template by its id",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 21"
       ],
@@ -245,6 +270,7 @@
     {
       "id": "CORE Story 23",
       "title": "Keep every primitive as a folder, with its index.md and its assets",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 21"
       ],
@@ -256,6 +282,7 @@
     {
       "id": "CORE Story 24",
       "title": "Keep a script as real files, and say which one runs",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 23"
       ],
@@ -267,6 +294,7 @@
     {
       "id": "CORE Story 25",
       "title": "Write each name as what its reader can use",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 22",
         "CORE Story 24"
@@ -279,6 +307,7 @@
     {
       "id": "CORE Story 26",
       "title": "Invoke a skill by its id alone",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 16"
       ],
@@ -290,6 +319,7 @@
     {
       "id": "CORE Story 27",
       "title": "Name every primitive by its id alone",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 26"
       ],
@@ -301,6 +331,7 @@
     {
       "id": "CORE Story 28",
       "title": "Keep a step skill out of the user's commands",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 26"
       ],
@@ -312,6 +343,7 @@
     {
       "id": "CORE Story 29",
       "title": "Fire every sensor of a signal through one `cw` command",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 25"
       ],
@@ -323,6 +355,7 @@
     {
       "id": "CORE Story 30",
       "title": "Install each charter under a name of its own",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 2"
       ],
@@ -334,6 +367,7 @@
     {
       "id": "CORE Story 31",
       "title": "Keep a skill out of the agent's own reach",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 28"
       ],
@@ -345,6 +379,7 @@
     {
       "id": "CORE Story 33",
       "title": "Pick charters from a source that gathers many",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 30",
         "CORE Story 23"
@@ -357,6 +392,7 @@
     {
       "id": "CORE Story 34",
       "title": "Fork a charter into the repository as its own",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 33"
       ],
@@ -368,6 +404,7 @@
     {
       "id": "EVAL Story 1",
       "title": "See what the charter loads into the agent's context",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 16"
       ],
@@ -379,6 +416,7 @@
     {
       "id": "EVAL Story 2",
       "title": "Be told what a session has used when the agent stops",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 24"
       ],
@@ -390,6 +428,7 @@
     {
       "id": "EVAL Story 3",
       "title": "Read back the sessions kept",
+      "status": "Done",
       "dependsOn": [
         "EVAL Story 2"
       ],
@@ -401,6 +440,7 @@
     {
       "id": "EVAL Story 5",
       "title": "Search tools rather than load them all into context",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 20"
       ],
@@ -412,6 +452,7 @@
     {
       "id": "EVAL Story 6",
       "title": "Evaluate the charter against the real agent under promptfoo",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 9"
       ],
@@ -423,6 +464,7 @@
     {
       "id": "EVAL Story 7",
       "title": "Evaluate with the agent named or chosen",
+      "status": "Done",
       "dependsOn": [
         "EVAL Story 6"
       ],
@@ -434,6 +476,7 @@
     {
       "id": "CORE Story 35",
       "title": "Set a repository up anywhere, with or without git",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 1"
       ],
@@ -445,6 +488,7 @@
     {
       "id": "CORE Story 37",
       "title": "Pull and remove a charter in any folder",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 8"
       ],
@@ -456,6 +500,7 @@
     {
       "id": "CORE Story 38",
       "title": "Keep a binary asset whole",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 23"
       ],
@@ -467,6 +512,7 @@
     {
       "id": "SDK Story 1",
       "title": "Keep a repository at any address",
+      "status": "Done",
       "dependsOn": [
         "EVAL Story 3"
       ],
@@ -478,6 +524,7 @@
     {
       "id": "SDK Story 2",
       "title": "Import the engine from the package cw comes in",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 35",
         "CORE Story 37",
@@ -492,6 +539,7 @@
     {
       "id": "SDK Story 3",
       "title": "Author a charter with no disk and no git",
+      "status": "Done",
       "dependsOn": [
         "SDK Story 2"
       ],
@@ -503,6 +551,7 @@
     {
       "id": "SDK Story 4",
       "title": "Publish the engine with every release",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 15",
         "SDK Story 3"
@@ -515,6 +564,7 @@
     {
       "id": "CORE Story 39",
       "title": "Quality cross-check of CORE Story 35, CORE Story 37, CORE Story 38, SDK Story 1",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 35",
         "CORE Story 37",
@@ -529,6 +579,7 @@
     {
       "id": "CORE Story 40",
       "title": "Read one consistent account of the charter's behaviour",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 39"
       ],
@@ -540,6 +591,7 @@
     {
       "id": "CORE Story 41",
       "title": "Trace every acceptance scenario to its requirement",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 40"
       ],
@@ -551,6 +603,7 @@
     {
       "id": "SDK Story 5",
       "title": "Receive every use-case failure as a DTO",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 39",
         "SDK Story 2"
@@ -563,6 +616,7 @@
     {
       "id": "CORE Story 42",
       "title": "Keep the engine's architecture consistent with its charter",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 39"
       ],
@@ -574,6 +628,7 @@
     {
       "id": "SDK Story 6",
       "title": "Know what to do after a failed publication",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 39",
         "SDK Story 4"
@@ -586,6 +641,7 @@
     {
       "id": "SDK Story 7",
       "title": "Read the release's conservative contract policy",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 39",
         "SDK Story 4"
@@ -598,6 +654,7 @@
     {
       "id": "EVAL Story 8",
       "title": "Prove the tokenizer accuracy",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 39",
         "EVAL Story 1"
@@ -610,6 +667,7 @@
     {
       "id": "CORE Story 44",
       "title": "Keep a repository's state in a store of one's own",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 42"
       ],
@@ -621,6 +679,7 @@
     {
       "id": "CORE Story 45",
       "title": "Find each rule of the engine beside the value it is about",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 44"
       ],
@@ -632,6 +691,7 @@
     {
       "id": "CORE Story 46",
       "title": "Set the engine up with no address of the machine",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 45"
       ],
@@ -643,6 +703,7 @@
     {
       "id": "CORE Story 47",
       "title": "Keep a charter in any layout and hand it over by layer and kind",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 46"
       ],
@@ -654,6 +715,7 @@
     {
       "id": "CORE Story 49",
       "title": "Get answers made for the caller",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 47"
       ],
@@ -665,6 +727,7 @@
     {
       "id": "CORE Story 48",
       "title": "Decide where a compiled charter lands for each agent",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 47",
         "CORE Story 49"
@@ -677,6 +740,7 @@
     {
       "id": "CORE Story 52",
       "title": "Replace any store or runner, and find the workspace in three parts",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 47",
         "CORE Story 49",
@@ -690,6 +754,7 @@
     {
       "id": "CORE Story 43",
       "title": "Quality cross-check of CORE Story 40, CORE Story 41, SDK Story 5, CORE Story 42, SDK Story 6",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 40",
         "CORE Story 41",
@@ -705,6 +770,7 @@
     {
       "id": "SDK Story 8",
       "title": "Compose the engine anywhere, from cw's own adapters and one's own",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 43"
       ],
@@ -716,6 +782,7 @@
     {
       "id": "CORE Story 53",
       "title": "Keep the whole engine to its naming and fault guides",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 43"
       ],
@@ -727,6 +794,7 @@
     {
       "id": "SDK Story 10",
       "title": "Trust the evidence of every rewritten Done story",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 43",
         "SDK Story 8"
@@ -739,6 +807,7 @@
     {
       "id": "CORE Story 56",
       "title": "Prove by running what no test runs yet",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 43",
         "SDK Story 8"
@@ -751,6 +820,7 @@
     {
       "id": "EVAL Story 9",
       "title": "Measure the tokenizer accuracy again after the workspace moved",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 43"
       ],
@@ -762,6 +832,7 @@
     {
       "id": "CORE Story 55",
       "title": "Quality cross-check of SDK Story 8, CORE Story 53, SDK Story 10, CORE Story 56, EVAL Story 9",
+      "status": "Done",
       "dependsOn": [
         "SDK Story 8",
         "CORE Story 53",
@@ -777,6 +848,7 @@
     {
       "id": "CORE Story 57",
       "title": "Read every value of the charter's rules by what it holds",
+      "status": "Done",
       "dependsOn": [],
       "evidence": {
         "summary": "typecheck, lint:deps, lint, build, 1034 tests pass, contract/ unchanged; the 43 agreed no-single-word-naming findings of the charter domain reassessed by its declared names, none left; cw test, doctor and the session tokens counter run by hand answer as before; specs check passes",
@@ -786,6 +858,7 @@
     {
       "id": "CORE Story 69",
       "title": "Find authoring and running apart among `cw`'s commands",
+      "status": "Done",
       "dependsOn": [],
       "evidence": {
         "summary": "typecheck, lint, lint:deps and 1051/1051 tests pass; by hand, dist/cw.js --help lists two sections, cw run sensor and cw sensor run answer alike, cw run mcp answers initialize, cw run portal and cw portal serve, a build for claude and codex writes only the new names, cw doctor up to date; sdd-specs check passes",
@@ -795,6 +868,7 @@
     {
       "id": "CORE Story 70",
       "title": "Mention another primitive by typing `[[` in the portal",
+      "status": "Done",
       "dependsOn": [],
       "evidence": {
         "summary": "typecheck, lint:deps, lint, build and 1059/1059 tests pass, 8 in test/mentioning-in-the-portal.test.ts; specs check passes; the portal driven by hand lists 55 entries on [[ as cw list does, narrows, writes [[sdd-voice]], and closes on Escape and on the nothing line",
@@ -804,6 +878,7 @@
     {
       "id": "CORE Story 67",
       "title": "Read every answer of `cw` laid out, in colour at a terminal",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 69"
       ],
@@ -815,6 +890,7 @@
     {
       "id": "CORE Story 68",
       "title": "Read any answer of `cw` as data with `--json`",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 67"
       ],
@@ -826,6 +902,7 @@
     {
       "id": "CORE Story 71",
       "title": "Quality cross-check of CORE Story 57, CORE Story 67, CORE Story 68, CORE Story 69, CORE Story 70",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 57",
         "CORE Story 67",
@@ -841,6 +918,7 @@
     {
       "id": "CORE Story 72",
       "title": "Read the charter grouped by kind in `cw list`",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 67"
       ],
@@ -852,6 +930,7 @@
     {
       "id": "VENDOR Story 3",
       "title": "Keep, author, install and test charters in the charter root",
+      "status": "Done",
       "dependsOn": [],
       "evidence": {
         "summary": "Reworded for cw charter pull by VENDOR Story 6, its scenarios proved now by the tests whose labels cite them, in test/authoring-in-the-portal.test.ts, test/checking-a-repository.test.ts, test/composing-the-engine-of-two-modules.test.ts, test/fetching-a-charter-source.test.ts, test/forking-a-charter.test.ts, test/installing-a-charter.test.ts, test/keeping-primitives-in-charters.test.ts, test/listing-the-installed-charters.test.ts, test/managing-test-files.test.ts, test/picking-a-charter.test.ts, test/pulling-a-charter.test.ts, test/pulling-charters-over-http.test.ts, test/reading-the-charter-over-http.test.ts, test/reading-the-installed-charter-layer.test.ts, test/scaffolding-a-primitive.test.ts, test/setting-a-repository-up.test.ts, test/test-suites-over-http.test.ts, test/the-authoring-skill.test.ts and test/the-installed-charters-panel.test.ts; scenario 33, added on 2026-11-20 (cw list --charter), held by test/pulling-a-charter.test.ts; pnpm test 1151/1151 on 011-vendor-development",
@@ -861,6 +940,7 @@
     {
       "id": "VENDOR Story 6",
       "title": "Pull a charter from its source with `cw charter pull`",
+      "status": "Done",
       "dependsOn": [
         "VENDOR Story 3"
       ],
@@ -872,6 +952,7 @@
     {
       "id": "VENDOR Story 7",
       "title": "See, create, update and remove charters with `cw charter`",
+      "status": "Done",
       "dependsOn": [
         "VENDOR Story 6"
       ],
@@ -883,6 +964,7 @@
     {
       "id": "VENDOR Story 2",
       "title": "Release the charters with `/charter-release`",
+      "status": "Done",
       "dependsOn": [
         "VENDOR Story 3"
       ],
@@ -894,6 +976,7 @@
     {
       "id": "VENDOR Story 1",
       "title": "Set a repository releasing charters up in an empty folder",
+      "status": "Done",
       "dependsOn": [
         "VENDOR Story 2",
         "VENDOR Story 7"
@@ -906,6 +989,7 @@
     {
       "id": "VENDOR Story 5",
       "title": "Quality cross-check of CORE Story 72, VENDOR Story 1, VENDOR Story 2, VENDOR Story 3",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 72",
         "VENDOR Story 1",
@@ -920,6 +1004,7 @@
     {
       "id": "VENDOR Story 8",
       "title": "Release charters from any repository with `/charter-release`",
+      "status": "Done",
       "dependsOn": [
         "VENDOR Story 1",
         "VENDOR Story 2",
@@ -934,6 +1019,7 @@
     {
       "id": "CORE Story 73",
       "title": "Work every story of a plan to the end with `cw work`",
+      "status": "Done",
       "dependsOn": [],
       "evidence": {
         "summary": "cw work runs each ready story in its own claude session until it lands on the start branch or stops; pnpm test 1176/1176.",
@@ -943,6 +1029,7 @@
     {
       "id": "CORE Story 75",
       "title": "Wait out a Claude usage limit and go on where the work stopped",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 73"
       ],
@@ -954,12 +1041,24 @@
     {
       "id": "CORE Story 74",
       "title": "Work one prompt to the end with `cw work`",
-      "prompt": "/sdd-non-interactive-implement CORE Story 74",
+      "status": "Done",
       "dependsOn": [
         "CORE Story 75"
       ],
       "evidence": {
         "summary": "cw work knows no charter: a plan JSON's prompts worked in order, done where marked Done, or one prompt; usage waited out; pnpm test 1185/1185.",
+        "date": "2026-12-11"
+      }
+    },
+    {
+      "id": "CORE Story 76",
+      "title": "Work a plan by its one implement command with `cw work`",
+      "status": "Done",
+      "dependsOn": [
+        "CORE Story 74"
+      ],
+      "evidence": {
+        "summary": "cw work gives each fresh session the plan's commands.implement as written, reads the plan again, goes on until every story is Done, stops at the first not done where a session made none Done; pnpm test 1188/1188.",
         "date": "2026-12-11"
       }
     }

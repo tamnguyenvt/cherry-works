@@ -15,13 +15,14 @@ const OPTIONS = {
   planOrPrompt: {
     type: "string",
     describe:
-      'A JSON file whose "stories" each hold a "prompt", from where cw runs: "specs/plan.json"; else a prompt, worked as typed',
+      'A JSON file naming "commands": { "implement" } and its "stories", from where cw runs: "specs/plan.json"; else a prompt, worked as typed',
   },
 } as const satisfies OptionSpec;
 
 /**
- * `cw work <plan or prompt>`: every story of a plan, or one prompt, worked to
- * the end, one fresh session of Claude Code each, asking no one and knowing
+ * `cw work <plan or prompt>`: every story of a plan, by its one implement
+ * command, or one prompt, worked to the end, one fresh session of Claude Code
+ * at a time, asking no one and knowing
  * no charter, a session stopped for the usage waited out and resumed
  * (CORE-FR-248 – CORE-FR-255, CORE-FR-258, CORE-FR-259).
  *

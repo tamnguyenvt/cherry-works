@@ -98,7 +98,7 @@ const filesReachingEveryAdapter = {
   // A plan whose one story is marked Done: worked, it reads the plan and
   // starts no session.
   [repoFileUrlOf("specs/plan.json")]:
-    '{"stories":[{"id":"Story 1","title":"First","prompt":"Build Story 1","status":"Done"}]}\n',
+    '{"commands":{"implement":"/build-next"},"stories":[{"id":"Story 1","title":"First","status":"Done"}]}\n',
 };
 
 /** Every adapter that would reach past memory, held in memory, over `files`;

@@ -180,8 +180,8 @@ charter's two applications, in DTOs, and holds no model of the charter's
   to the mcp origins, the main context of the agent named counted exactly
   beside its estimate, the evaluations and their log under `.cw/log/`, the
   sessions, and a plan or a prompt worked to the end knowing no charter, one
-  session per story of a plan on its prompt, its `WorkPlan` read off the
-  plan's JSON file, a story done where it is marked `Done` there, and a
+  session at a time on a plan's one implement command, its `WorkPlan` read off
+  the plan's JSON file, a story done where it is marked `Done` there, and a
   session stopped for the usage tried again as `UsageRetryPolicy` says
   (`work/`); handed `RuntimeSettings` when it is composed.
 - `shared/` — what is neither's: `DomainFault`, `ApplicationService` in

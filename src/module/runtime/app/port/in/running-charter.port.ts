@@ -92,12 +92,12 @@ export interface ForRunningCharter {
   /**
    * A plan, where this names a JSON file there, else a prompt, worked to the
    * end with Claude Code, asking no one and knowing no charter (CORE-FR-251,
-   * CORE-FR-258). A plan: each story holding a prompt and not marked `Done`,
-   * in the file's order, one fresh session each on its prompt as written; a
-   * session is over once it and every subagent it started have stopped, and
-   * only then is the plan read again, the story done where it is marked
-   * `Done` there (CORE-FR-248 – CORE-FR-250). A story not done, Claude Code
-   * failing, or the plan left unreadable stops the run there (CORE-FR-252).
+   * CORE-FR-258). A plan: one fresh session at a time on its implement
+   * command as written, until every story is marked `Done`; a session is over
+   * once it and every subagent it started have stopped, and only then is the
+   * plan read again (CORE-FR-248 – CORE-FR-250). A session that makes no
+   * story done, Claude Code failing, or the plan left unreadable stops the run
+   * at the first story not done (CORE-FR-252).
    * A prompt: one session on it, done where it ended with no error
    * (CORE-FR-255). A session stopped for the usage is waited out and resumed
    * (CORE-FR-259). Refused, with no session started, where the plan does not

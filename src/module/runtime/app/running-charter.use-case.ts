@@ -518,20 +518,23 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
         this.progressReporter.reportProgress(
           `${storyId} ${storyEventText} · ${workRun.doneStoryIds.length} of ${workRun.workPlan.stories.length} stories done\n`,
         );
-      // One fresh session at a time, on the prompt of the first story not
-      // done, until every story is done or one stops the run (CORE-FR-248,
-      // CORE-FR-252). A session ends only once every subagent it started has
-      // stopped too, so the plan is read again no sooner (CORE-FR-249).
-      for (let nextStory = workRun.findNextStory(); nextStory !== undefined; nextStory = workRun.findNextStory()) {
-        const givenStory = nextStory;
+      // One fresh session at a time, on the plan's implement command as
+      // written, until every story is done or a session makes none done
+      // (CORE-FR-248, CORE-FR-252). A session ends only once every subagent
+      // it started has stopped too, so the plan is read again no sooner
+      // (CORE-FR-249).
+      while (workRun.isWorkLeft) {
+        // The first story not done, the one the command will likely build:
+        // what a wait for usage is said of (CORE-FR-260).
+        const notDoneStoryId = workRun.workPlan.findNotDoneStory()!.id;
         const previouslyDoneStoryIds = workRun.doneStoryIds;
         let agentSessionEnd: AgentSessionEnd;
         let sessionWorkPlan: WorkPlan;
         try {
           agentSessionEnd = await this.#runAgentSessionPastUsageLimits(
-            givenStory.prompt,
+            workRun.workPlan.implementCommand,
             usageRetryPolicy,
-            (usageWaitText) => reportWorkLine(givenStory.id, usageWaitText),
+            (usageWaitText) => reportWorkLine(notDoneStoryId, usageWaitText),
           );
           const reloadedWorkPlan = await this.#loadWorkPlan(planPath);
           if (reloadedWorkPlan === undefined)
@@ -541,8 +544,9 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
           sessionWorkPlan = reloadedWorkPlan;
         } catch (raisedValue) {
           // Claude Code failing mid-run, or a session leaving the plan
-          // unreadable or gone, stops the run at this story; the stories done
-          // before it are still answered (CORE-FR-252, CORE-FR-253).
+          // unreadable or gone, stops the run at the first story not done;
+          // the stories done before it are still answered (CORE-FR-252,
+          // CORE-FR-253).
           if (
             !(
               raisedValue instanceof AdapterFault ||
@@ -554,41 +558,27 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
           // An internal fault is logged, and said in the system's own words
           // (SDK-FR-017, SDK-FR-018).
           this.reportInternalFault("RunningCharter.runWork", raisedValue);
-          workRun.stopAtStory(
-            givenStory,
+          workRun.stopAtFirstNotDoneStory(
             raisedValue.internal ? this.internalFaultDTO.data.message : raisedValue.message,
           );
           break;
         }
-        workRun.checkSessionEnd(sessionWorkPlan, givenStory, agentSessionEnd.lastMessageText);
+        workRun.checkSessionEnd(sessionWorkPlan, agentSessionEnd.lastMessageText);
         for (const doneStoryId of workRun.doneStoryIds)
           if (!previouslyDoneStoryIds.includes(doneStoryId)) reportWorkLine(doneStoryId, "done");
       }
       if (workRun.stoppedStory !== undefined) reportWorkLine(workRun.stoppedStory.id, "stopped");
-      const stoppedStoryOutOfPlan = workRun.stoppedStoryOutOfPlan;
       return RuntimeDTOs.WorkRunReport.of({
         planPath,
         isEveryStoryDone: workRun.isEveryStoryDone,
-        workStoryReports: [
-          ...workRun.workPlan.stories.map((story) => {
-            const storyState = workRun.storyStateOf(story);
-            return RuntimeDTOs.WorkStoryReport.of(
-              storyState === "stopped"
-                ? { id: story.id, title: story.title, state: storyState, stopReason: workRun.stoppedStory!.stopReason }
-                : { id: story.id, title: story.title, state: storyState },
-            );
-          }),
-          ...(stoppedStoryOutOfPlan === undefined
-            ? []
-            : [
-                RuntimeDTOs.WorkStoryReport.of({
-                  id: stoppedStoryOutOfPlan.id,
-                  title: stoppedStoryOutOfPlan.title,
-                  state: "stopped",
-                  stopReason: stoppedStoryOutOfPlan.stopReason,
-                }),
-              ]),
-        ],
+        workStoryReports: workRun.workPlan.stories.map((story) => {
+          const storyState = workRun.storyStateOf(story);
+          return RuntimeDTOs.WorkStoryReport.of(
+            storyState === "stopped"
+              ? { id: story.id, title: story.title, state: storyState, stopReason: workRun.stoppedStory!.stopReason }
+              : { id: story.id, title: story.title, state: storyState },
+          );
+        }),
       });
     });
   }
