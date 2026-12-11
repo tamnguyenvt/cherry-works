@@ -49,6 +49,10 @@ import type { ForRunningShellCommands } from "./port/out/running-shell-commands.
 /** How long one mcp origin has to answer when the server starts (FR-154). */
 const CONNECT_TIMEOUT_MS = 10_000;
 
+/** The most lines of what a `cw work` session does shown at once, under the
+ *  line of its story or prompt: the last ones. */
+const SESSION_ACTIVITY_MAX_LINES = 20;
+
 /**
  * APPLICATION SERVICE — running what the charter built: the sensors of a
  * signal, the calls forwarded to the mcp origins, the evaluations and their
@@ -592,15 +596,31 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
    * session is resumed, told only that the usage is back, or a fresh one
    * started on the same prompt where it is gone (CORE-FR-259). Each start,
    * wait and resume is told to `reportSessionEvent` as it begins
-   * (CORE-FR-260, CORE-FR-261).
+   * (CORE-FR-260, CORE-FR-261), and each tool the session calls and each
+   * text it writes is shown under it, one line each, the last
+   * `SESSION_ACTIVITY_MAX_LINES` of them alone, cleared once the session
+   * has stopped.
    */
   async #runAgentSessionPastUsageLimits(
     prompt: string,
     usageRetryPolicy: UsageRetryPolicy,
     reportSessionEvent: (sessionEventText: string) => void,
   ): Promise<AgentSessionEnd> {
+    let sessionActivityLines: string[] = [];
+    const reportSessionActivity = (sessionActivityText: string) => {
+      sessionActivityLines = [...sessionActivityLines, `  › ${sessionActivityText}`].slice(-SESSION_ACTIVITY_MAX_LINES);
+      this.progressReporter.reportLiveProgress?.(sessionActivityLines);
+    };
+    // A session stopped takes what it was doing off the screen, before
+    // whatever is said of its end.
+    const removeSessionActivity = () => {
+      if (sessionActivityLines.length === 0) return;
+      sessionActivityLines = [];
+      this.progressReporter.reportLiveProgress?.([]);
+    };
     reportSessionEvent("starts");
-    let agentSessionEnd = await this.#agentSessionRunner.runAgentSession(prompt);
+    let agentSessionEnd = await this.#agentSessionRunner.runAgentSession(prompt, reportSessionActivity);
+    removeSessionActivity();
     while (agentSessionEnd.usageLimit !== undefined) {
       const { resetsAt } = agentSessionEnd.usageLimit;
       const usageRetryMoment = usageRetryPolicy.retryMomentOf(resetsAt, this.#clock.tellTime());
@@ -618,11 +638,14 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
       const resumedAgentSessionEnd = await this.#agentSessionRunner.resumeAgentSession(
         agentSessionEnd.sessionId,
         "Your Claude usage has come back. Go on from where you stopped.",
+        reportSessionActivity,
       );
+      removeSessionActivity();
       if (resumedAgentSessionEnd.isSessionGone) reportSessionEvent("starts afresh, its session gone");
       agentSessionEnd = resumedAgentSessionEnd.isSessionGone
-        ? await this.#agentSessionRunner.runAgentSession(prompt)
+        ? await this.#agentSessionRunner.runAgentSession(prompt, reportSessionActivity)
         : resumedAgentSessionEnd;
+      removeSessionActivity();
     }
     return agentSessionEnd;
   }

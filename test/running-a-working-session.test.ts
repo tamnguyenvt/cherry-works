@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { ClaudeSessions } from "../src/module/runtime/infra/claude/claude-sessions.adapter.js";
 import { FileWorkPlanRepository } from "../src/module/runtime/infra/file-work-plan.repository.js";
+import { ConsoleReporter } from "../src/module/shared/infra/console-reporter.adapter.js";
 import { FileReaders } from "../src/module/shared/infra/file-readers.adapter.js";
 
 /**
@@ -18,7 +19,8 @@ import { FileReaders } from "../src/module/shared/infra/file-readers.adapter.js"
  * `null`, the prompts `limit` and `limit-untimed` stopping it as the usage
  * running out does, with and without the time it comes back, the prompt
  * `warned` only warned of it, the prompt `long` streaming 2000 lines before
- * its result, a session `forked` resumed going on under another id, and a
+ * its result, the prompt `busy` streaming what a session does — texts and
+ * tool calls — before it, a session `forked` resumed going on under another id, and a
  * session `gone` resumed stopping it as a
  * session it holds none of does.
  */
@@ -48,6 +50,11 @@ stdin.on("end", () => {
     exit(1);
   }
   if (prompt === "long") for (let lineNumber = 0; lineNumber < 2000; lineNumber += 1) printLine({ type: "user", message: { content: "x".repeat(500) }, session_id: sessionId });
+  if (prompt === "busy") {
+    printLine({ type: "assistant", message: { content: [{ type: "text", text: "\\n  Reading the plan first.\\nThen the code." }, { type: "tool_use", name: "Read", input: { file_path: "/repo/specs/plan.json" } }] }, session_id: sessionId });
+    printLine({ type: "user", message: { content: [{ type: "tool_result", content: "the plan" }] }, session_id: sessionId });
+    printLine({ type: "assistant", message: { content: [{ type: "tool_use", name: "Bash", input: { command: "pnpm test\\necho done", description: "Run the tests" } }, { type: "tool_use", name: "TodoWrite", input: { todos: [] } }, { type: "text", text: "   " }] }, session_id: sessionId });
+  }
   if (prompt === "warned") printLine({ type: "rate_limit_event", rate_limit_info: { status: "allowed_warning", resetsAt: 1765378800 }, session_id: sessionId });
   printLine({ type: "result", subtype: "success", is_error: false, result: "Finished: " + prompt, session_id: sessionId });
 });
@@ -75,7 +82,10 @@ test("a working session runs claude -p in the repository, every tool run with no
   await withFakeClaude(async (fakeFolder) => {
     const repoFolder = await realpath(await mkdtemp(join(tmpdir(), "cw-work-repo-")));
     try {
-      const agentSessionEnd = await new ClaudeSessions(pathToFileURL(`${repoFolder}/`)).runAgentSession("work");
+      const agentSessionEnd = await new ClaudeSessions(pathToFileURL(`${repoFolder}/`)).runAgentSession(
+        "work",
+        () => {},
+      );
       const { args, folder, ceiling } = JSON.parse(await readFile(join(fakeFolder, "run.json"), "utf8"));
       // Each session is started under an id of cw's own, which resumes it.
       const sessionId = args[args.indexOf("--session-id") + 1];
@@ -94,13 +104,36 @@ test("a working session runs claude -p in the repository, every tool run with no
   });
 });
 
+test("a working session tells each tool it calls, by what it works on, and the first line of each text it writes, as they come", async () => {
+  await withFakeClaude(async () => {
+    const sessionActivityTexts: string[] = [];
+    const agentSessionEnd = await new ClaudeSessions(pathToFileURL(`${tmpdir()}/`)).runAgentSession(
+      "busy",
+      (sessionActivityText) => sessionActivityTexts.push(sessionActivityText),
+    );
+    assert.deepEqual(sessionActivityTexts, [
+      "Reading the plan first.",
+      "Read /repo/specs/plan.json",
+      "Bash pnpm test",
+      "TodoWrite",
+    ]);
+    assert.equal(agentSessionEnd.lastMessageText, "Finished: busy");
+  });
+});
+
 test("a working session that stops with an error ends saying the error, and that it ended in error (CORE Story 73 scenario 6, CORE Story 74 scenario 4)", async () => {
   await withFakeClaude(async () => {
-    const failedAgentSessionEnd = await new ClaudeSessions(pathToFileURL(`${tmpdir()}/`)).runAgentSession("fail");
+    const failedAgentSessionEnd = await new ClaudeSessions(pathToFileURL(`${tmpdir()}/`)).runAgentSession(
+      "fail",
+      () => {},
+    );
     assert.match(failedAgentSessionEnd.lastMessageText, /stopped with status 3: boom/);
     assert.equal(failedAgentSessionEnd.hasEndedInError, true);
     // JSON that is no object with a "result" text is no answer either.
-    const nullAgentSessionEnd = await new ClaudeSessions(pathToFileURL(`${tmpdir()}/`)).runAgentSession("null");
+    const nullAgentSessionEnd = await new ClaudeSessions(pathToFileURL(`${tmpdir()}/`)).runAgentSession(
+      "null",
+      () => {},
+    );
     assert.equal(nullAgentSessionEnd.lastMessageText, "");
   });
 });
@@ -108,14 +141,14 @@ test("a working session that stops with an error ends saying the error, and that
 test("a working session stopped because the usage ran out says so, and when it comes back where the limit named it; a warning alone is no stop (CORE Story 75 scenario 2, scenario 3)", async () => {
   await withFakeClaude(async () => {
     const claudeSessions = new ClaudeSessions(pathToFileURL(`${tmpdir()}/`));
-    const timedAgentSessionEnd = await claudeSessions.runAgentSession("limit");
+    const timedAgentSessionEnd = await claudeSessions.runAgentSession("limit", () => {});
     assert.equal(timedAgentSessionEnd.lastMessageText, "You've hit your limit");
     assert.deepEqual(timedAgentSessionEnd.usageLimit, { resetsAt: new Date(1765378800 * 1000) });
-    assert.deepEqual((await claudeSessions.runAgentSession("limit-untimed")).usageLimit, {});
+    assert.deepEqual((await claudeSessions.runAgentSession("limit-untimed", () => {})).usageLimit, {});
     // A stream read line by line as it comes, however long, keeps the last
     // result.
-    assert.equal((await claudeSessions.runAgentSession("long")).lastMessageText, "Finished: long");
-    const warnedAgentSessionEnd = await claudeSessions.runAgentSession("warned");
+    assert.equal((await claudeSessions.runAgentSession("long", () => {})).lastMessageText, "Finished: long");
+    const warnedAgentSessionEnd = await claudeSessions.runAgentSession("warned", () => {});
     assert.equal(warnedAgentSessionEnd.usageLimit, undefined);
     assert.equal(warnedAgentSessionEnd.lastMessageText, "Finished: warned");
   });
@@ -134,14 +167,14 @@ test("the usage is waited out till the moment named, and not at all for one past
 test("a working session is resumed by its id; one claude holds no session of is gone (CORE Story 75 scenario 2, scenario 4)", async () => {
   await withFakeClaude(async (fakeFolder) => {
     const claudeSessions = new ClaudeSessions(pathToFileURL(`${tmpdir()}/`));
-    const resumedAgentSessionEnd = await claudeSessions.resumeAgentSession("kept", "go on");
+    const resumedAgentSessionEnd = await claudeSessions.resumeAgentSession("kept", "go on", () => {});
     const { args } = JSON.parse(await readFile(join(fakeFolder, "run.json"), "utf8"));
     assert.deepEqual(args.slice(args.indexOf("--resume"), args.indexOf("--resume") + 2), ["--resume", "kept"]);
     assert.equal(args.includes("--session-id"), false);
     assert.deepEqual(resumedAgentSessionEnd, { sessionId: "kept", lastMessageText: "Finished: go on" });
     // The id the stream names is the one answered, where it names another.
-    assert.equal((await claudeSessions.resumeAgentSession("forked", "go on")).sessionId, "forked-anew");
-    const goneAgentSessionEnd = await claudeSessions.resumeAgentSession("gone", "go on");
+    assert.equal((await claudeSessions.resumeAgentSession("forked", "go on", () => {})).sessionId, "forked-anew");
+    const goneAgentSessionEnd = await claudeSessions.resumeAgentSession("gone", "go on", () => {});
     assert.equal(goneAgentSessionEnd.isSessionGone, true);
     assert.equal(goneAgentSessionEnd.usageLimit, undefined);
   });
@@ -171,5 +204,41 @@ test("a plan path that names a folder is raised as a file that cannot be read, n
     assert.equal(await workPlanRepository.loadWorkPlan("specs/plan.json"), undefined);
   } finally {
     await rm(repoFolder, { recursive: true, force: true });
+  }
+});
+
+test("the lines of what a session does are drawn on a terminal alone, each over the ones before, cut to its width", () => {
+  const writtenTexts: string[] = [];
+  const keptWrite = process.stdout.write;
+  const keptIsTty = process.stdout.isTTY;
+  const keptColumns = process.stdout.columns;
+  process.stdout.write = ((text: string) => {
+    writtenTexts.push(text);
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    process.stdout.isTTY = false;
+    new ConsoleReporter().reportLiveProgress(["  › Read a"]);
+    assert.deepEqual(writtenTexts, []);
+    process.stdout.isTTY = true;
+    process.stdout.columns = 10;
+    const consoleReporter = new ConsoleReporter();
+    consoleReporter.reportLiveProgress(["  › Read a", "  › Bash pnpm test"]);
+    consoleReporter.reportLiveProgress([]);
+    // Progress printed between is never drawn over.
+    consoleReporter.reportLiveProgress(["  › Edit b"]);
+    consoleReporter.reportProgress("Story 1 done\n");
+    consoleReporter.reportLiveProgress(["  › Read c"]);
+    assert.deepEqual(writtenTexts, [
+      "  › Read \n  › Bash \n",
+      "\x1b[2F\x1b[J",
+      "  › Edit \n",
+      "Story 1 done\n",
+      "  › Read \n",
+    ]);
+  } finally {
+    process.stdout.write = keptWrite;
+    process.stdout.isTTY = keptIsTty;
+    process.stdout.columns = keptColumns;
   }
 });

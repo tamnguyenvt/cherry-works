@@ -5,6 +5,8 @@ import type { ForReportingProgress } from "../../app/port/out/reporting-progress
 export class InMemoryReporter implements ForReportingProgress {
   readonly reports: string[] = [];
   readonly problems: string[] = [];
+  /** Each set of lines of what is under way, in order. */
+  readonly liveReports: (readonly string[])[] = [];
 
   reportProgress(text: string): void {
     this.reports.push(text);
@@ -12,5 +14,9 @@ export class InMemoryReporter implements ForReportingProgress {
 
   reportProblem(text: string): void {
     this.problems.push(text);
+  }
+
+  reportLiveProgress(liveLines: readonly string[]): void {
+    this.liveReports.push(liveLines);
   }
 }

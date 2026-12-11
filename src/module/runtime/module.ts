@@ -20,6 +20,7 @@ export {
 export type {
   AgentSessionEnd,
   ForRunningAgentSessions,
+  ReportSessionActivity,
   UsageLimit,
 } from "./app/port/out/running-agent-sessions.port.js";
 export type {

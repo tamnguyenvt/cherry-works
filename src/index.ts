@@ -118,6 +118,7 @@ export {
   type PromptfooTestResult,
   type PromptUsage,
   RawWorkPlan,
+  type ReportSessionActivity,
   RuntimeDTOs,
   SessionLogs,
   type ShellCommandResult,

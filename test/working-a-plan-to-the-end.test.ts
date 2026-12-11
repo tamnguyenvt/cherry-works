@@ -49,7 +49,8 @@ const twoStories: readonly PlannedStory[] = [storyOf(1), storyOf(2)];
  * session doing what `workSession` does, told the id of the first story not
  * done as the session starts — the one the implement command would build, or
  * the prompt typed where there is no plan: `markStoryDone` writes a story's
- * status `Done` into the plan, as the command that builds it would.
+ * status `Done` into the plan, as the command that builds it would, and
+ * `reportSessionActivity` tells what the session does.
  */
 const workingOver = (
   plannedStories: readonly PlannedStory[],
@@ -57,6 +58,7 @@ const workingOver = (
     nextStoryId: string,
     markStoryDone: (storyId: string) => void,
     resumedSessionId: string | undefined,
+    reportSessionActivity: (sessionActivityText: string) => void,
   ) => HeldAgentSessionEnd | Promise<HeldAgentSessionEnd>,
   {
     isClaudeInstalled = true,
@@ -77,13 +79,14 @@ const workingOver = (
   let currentMoment = new Date("2026-12-10T12:00:00Z");
   const clock: ForTellingTime = { tellTime: () => currentMoment };
   const agentSessions = new InMemoryAgentSessions(
-    (prompt, resumedSessionId) =>
+    (prompt, resumedSessionId, reportSessionActivity) =>
       workSession(
         prompt === implementCommand
           ? (currentStories.find((story) => story.status !== "Done")?.id ?? "no story")
           : prompt,
         markStoryDone,
         resumedSessionId,
+        reportSessionActivity,
       ),
     isClaudeInstalled,
     (usageRetryMoment) => {
@@ -462,6 +465,41 @@ test("a prompt's session stopped for the usage is waited out and that same sessi
   assert.equal(promptRunReportDTO.type, "PromptRunReport");
   if (promptRunReportDTO.type !== "PromptRunReport") return;
   assert.deepEqual(promptRunReportDTO.data, { prompt: "Do it", isDone: true, lastMessageText: "Done at last." });
+});
+
+test("what a session does is shown under the line of its story, or of the prompt, the last 20 lines alone, cleared once it stops", async () => {
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone, _resumedSessionId, reportSessionActivity) => {
+    for (let toolNumber = 1; toolNumber <= 22; toolNumber += 1)
+      reportSessionActivity(`Read ${nextStoryId}/${toolNumber}`);
+    markStoryDone(nextStoryId);
+    return agentSessionEndOf();
+  });
+  await workingRun.charterRuntimeApp.runWork("work/plan.json");
+  // Only what each story is said to do stays printed.
+  assert.deepEqual(workingRun.progressReporter.reports, [
+    "Story 1 starts · 0 of 2 stories done\n",
+    "Story 1 done · 1 of 2 stories done\n",
+    "Story 2 starts · 1 of 2 stories done\n",
+    "Story 2 done · 2 of 2 stories done\n",
+  ]);
+  const { liveReports } = workingRun.progressReporter;
+  assert.equal(liveReports.length, 2 * 23);
+  assert.deepEqual(liveReports[0], ["  › Read Story 1/1"]);
+  assert.equal(liveReports[19]!.length, 20);
+  // Past 20, the first line shown is let go for the newest.
+  assert.deepEqual(
+    liveReports[21],
+    Array.from({ length: 20 }, (_, lineIndex) => `  › Read Story 1/${lineIndex + 3}`),
+  );
+  assert.deepEqual(liveReports[22], []);
+  assert.deepEqual(liveReports.at(-1), []);
+  const promptRun = workingOver([], (_prompt, _markStoryDone, _resumedSessionId, reportSessionActivity) => {
+    reportSessionActivity("Looking around.");
+    return agentSessionEndOf();
+  });
+  await promptRun.charterRuntimeApp.runWork("Do it");
+  assert.deepEqual(promptRun.progressReporter.reports, ["The prompt starts\n"]);
+  assert.deepEqual(promptRun.progressReporter.liveReports, [["  › Looking around."], []]);
 });
 
 test("a prompt's run answers once with the session's last message, exiting 0 only where it ended with no error (CORE Story 74 scenario 4)", async () => {

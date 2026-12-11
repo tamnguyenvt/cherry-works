@@ -8,6 +8,7 @@ import {
   type AgentSessionEnd,
   FailedAgentCliFault,
   type ForRunningAgentSessions,
+  type ReportSessionActivity,
 } from "../../app/port/out/running-agent-sessions.port.js";
 import { AgentCli } from "../agent-cli.base.js";
 
@@ -22,6 +23,18 @@ interface StreamedResultMessage {
   readonly is_error?: unknown;
   readonly errors?: unknown;
 }
+
+/** One block of an `assistant` message streamed, as far as it is read. */
+interface StreamedContentBlock {
+  readonly type?: unknown;
+  readonly text?: unknown;
+  readonly name?: unknown;
+  readonly input?: unknown;
+}
+
+/** The fields of a tool's input that say what it works on, the first one
+ *  present named: a file, a command, a search, a page, or what it was asked. */
+const TOOL_TARGET_FIELDS = ["file_path", "notebook_path", "command", "pattern", "path", "url", "query", "description"];
 
 /** What a `rate_limit_event` streamed says of the developer's usage. */
 interface StreamedRateLimitInfo {
@@ -67,9 +80,9 @@ export class ClaudeSessions extends AgentCli implements ForRunningAgentSessions 
     }
   }
 
-  async runAgentSession(prompt: string): Promise<AgentSessionEnd> {
+  async runAgentSession(prompt: string, reportSessionActivity: ReportSessionActivity): Promise<AgentSessionEnd> {
     const sessionId = randomUUID();
-    return this.#runClaudeSession(["--session-id", sessionId], sessionId, prompt);
+    return this.#runClaudeSession(["--session-id", sessionId], sessionId, prompt, reportSessionActivity);
   }
 
   async waitForUsage(usageRetryMoment: Date): Promise<void> {
@@ -83,8 +96,12 @@ export class ClaudeSessions extends AgentCli implements ForRunningAgentSessions 
       await new Promise((resolve) => setTimeout(resolve, Math.min(remainingMs, MAX_WAIT_STEP_MS)));
   }
 
-  async resumeAgentSession(sessionId: string, prompt: string): Promise<AgentSessionEnd> {
-    return this.#runClaudeSession(["--resume", sessionId], sessionId, prompt);
+  async resumeAgentSession(
+    sessionId: string,
+    prompt: string,
+    reportSessionActivity: ReportSessionActivity,
+  ): Promise<AgentSessionEnd> {
+    return this.#runClaudeSession(["--resume", sessionId], sessionId, prompt, reportSessionActivity);
   }
 
   /**
@@ -100,9 +117,17 @@ export class ClaudeSessions extends AgentCli implements ForRunningAgentSessions 
    * seconds, is as the message schema inside `claude` 2.1.239 declares it
    * and as a real session of it streamed it, `allowed`; `rejected` is not yet
    * seen from a real limit. The words for a session gone are those
-   * `claude -p --resume` printed for an unknown id.
+   * `claude -p --resume` printed for an unknown id. Each `assistant`
+   * message's blocks are told to `reportSessionActivity` as they come: a
+   * `tool_use` by its `name` and what its `input` works on, a `text` by its
+   * first line that is not blank.
    */
-  async #runClaudeSession(sessionArgs: readonly string[], sessionId: string, prompt: string): Promise<AgentSessionEnd> {
+  async #runClaudeSession(
+    sessionArgs: readonly string[],
+    sessionId: string,
+    prompt: string,
+    reportSessionActivity: ReportSessionActivity,
+  ): Promise<AgentSessionEnd> {
     // Each line is read as it comes, and only the last `result` message and
     // the last `rate_limit_event` are kept: a whole session's stream, every
     // tool result in it, is never held at once.
@@ -118,7 +143,24 @@ export class ClaudeSessions extends AgentCli implements ForRunningAgentSessions 
       }
       if (typeof streamedMessage !== "object" || streamedMessage === null) return;
       const { type: messageType } = streamedMessage as { type?: unknown };
-      if (messageType === "result") resultMessage = streamedMessage as StreamedResultMessage;
+      if (messageType === "assistant") {
+        const { message: assistantMessage } = streamedMessage as { message?: { content?: unknown } };
+        const contentBlocks = Array.isArray(assistantMessage?.content) ? assistantMessage.content : [];
+        for (const { type: blockType, text, name, input } of contentBlocks as StreamedContentBlock[]) {
+          if (blockType === "text" && typeof text === "string") {
+            const firstTextLine = text.split("\n").find((textLine) => textLine.trim() !== "");
+            if (firstTextLine !== undefined) reportSessionActivity(firstTextLine.trim());
+          } else if (blockType === "tool_use" && typeof name === "string") {
+            const toolInput = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+            const toolTargetText = TOOL_TARGET_FIELDS.map((targetField) => toolInput[targetField]).find(
+              (targetValue): targetValue is string => typeof targetValue === "string" && targetValue.trim() !== "",
+            );
+            reportSessionActivity(
+              toolTargetText === undefined ? name : `${name} ${toolTargetText.trim().split("\n")[0]}`,
+            );
+          }
+        }
+      } else if (messageType === "result") resultMessage = streamedMessage as StreamedResultMessage;
       else if (messageType === "rate_limit_event")
         rateLimitInfo = (streamedMessage as { rate_limit_info?: StreamedRateLimitInfo }).rate_limit_info;
     };

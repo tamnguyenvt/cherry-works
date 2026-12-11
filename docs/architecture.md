@@ -111,7 +111,8 @@ composition root's `composition.ts` and `main.ts` keep their bare names; a value
     `readBytesIfThere`, `findFileAddress`), `FileOutput` (`ForWritingFiles`:
     `writeFile`, `deleteFile`, `deleteFolder`, `deleteEmptyFolder`),
     `McpClients` (`ForCallingMcpServers`: `connectServer`), `ConsoleReporter`
-    (`ForReportingProgress`: `reportProgress`, `reportProblem`),
+    (`ForReportingProgress`: `reportProgress`, `reportProblem`,
+    `reportLiveProgress`, drawn over itself on a terminal alone),
     `StderrReporter` (the same port, both on standard error where `--json`
     holds standard output to the answer, CORE-FR-241), `SystemClock`
     (`ForTellingTime`: `tellTime`), and `helper.ts`: a path

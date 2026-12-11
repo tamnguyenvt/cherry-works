@@ -985,6 +985,10 @@ interface PromptUsage {
     readonly cacheReadInputTokens: number;
 }
 
+/** Told one line as a session works: a tool it calls, by its name and what it
+ *  works on, or the first line of a text it writes. */
+type ReportSessionActivity = (sessionActivityText: string) => void;
+
 /** How one session ended, as the command line reports it. */
 interface AgentSessionEnd {
     /** What it is resumed by. */
@@ -1170,9 +1174,9 @@ declare class ClaudeSessions extends AgentCli implements ForRunningAgentSessions
      *  folder (SDK-FR-010). */
     repoFolder: URL);
     isInstalled(): Promise<boolean>;
-    runAgentSession(prompt: string): Promise<AgentSessionEnd>;
+    runAgentSession(prompt: string, reportSessionActivity: ReportSessionActivity): Promise<AgentSessionEnd>;
     waitForUsage(usageRetryMoment: Date): Promise<void>;
-    resumeAgentSession(sessionId: string, prompt: string): Promise<AgentSessionEnd>;
+    resumeAgentSession(sessionId: string, prompt: string, reportSessionActivity: ReportSessionActivity): Promise<AgentSessionEnd>;
 }
 
 /** Check the Codex CLI used by promptfoo without asking a model. */

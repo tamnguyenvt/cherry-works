@@ -225,6 +225,9 @@ interface ForReportingProgress {
     reportProgress(text: string): void;
     /** A problem, and the next move after it (CORE-FR-012, SC-003). */
     reportProblem(text: string): void;
+    /** The lines of what is still under way, each call in place of the last,
+     *  none clearing them: a recipient that cannot redraw shows none. */
+    reportLiveProgress?(liveLines: readonly string[]): void;
 }
 
 /**
@@ -414,9 +417,13 @@ interface ForWritingFiles {
 }
 
 /** DRIVEN ADAPTER: the terminal. Results on stdout, problems on stderr, so a
- *  pipeline can separate what it asked for from what went wrong. */
+ *  pipeline can separate what it asked for from what went wrong. Lines of
+ *  what is under way are drawn only on a terminal, over the ones drawn before
+ *  them, each cut to its width so it stays one line. */
 declare class ConsoleReporter implements ForReportingProgress {
+    #private;
     reportProgress(text: string): void;
+    reportLiveProgress(liveLines: readonly string[]): void;
     reportProblem(text: string): void;
 }
 

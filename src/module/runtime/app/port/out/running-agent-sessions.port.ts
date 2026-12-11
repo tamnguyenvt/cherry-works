@@ -13,14 +13,25 @@ export { AdapterFault, FailedAgentCliFault } from "#module/shared/module.js";
  * usage waited out and resumed by its id (CORE-FR-259).
  */
 export interface ForRunningAgentSessions extends ForCheckingAgentCli {
-  /** One fresh session run in the repository on this prompt, to its end. */
-  runAgentSession(prompt: string): Promise<AgentSessionEnd>;
+  /** One fresh session run in the repository on this prompt, to its end,
+   *  each tool it calls and each text it writes told to
+   *  `reportSessionActivity` as it comes. */
+  runAgentSession(prompt: string, reportSessionActivity: ReportSessionActivity): Promise<AgentSessionEnd>;
   /** Answered once this moment has come, however far off it is, at once
    *  where it is past: the usage a session stopped for waited out. */
   waitForUsage(usageRetryMoment: Date): Promise<void>;
-  /** The session of this id run on again, on this prompt, to its end. */
-  resumeAgentSession(sessionId: string, prompt: string): Promise<AgentSessionEnd>;
+  /** The session of this id run on again, on this prompt, to its end, told
+   *  as it goes as a fresh one is. */
+  resumeAgentSession(
+    sessionId: string,
+    prompt: string,
+    reportSessionActivity: ReportSessionActivity,
+  ): Promise<AgentSessionEnd>;
 }
+
+/** Told one line as a session works: a tool it calls, by its name and what it
+ *  works on, or the first line of a text it writes. */
+export type ReportSessionActivity = (sessionActivityText: string) => void;
 
 /** How one session ended, as the command line reports it. */
 export interface AgentSessionEnd {

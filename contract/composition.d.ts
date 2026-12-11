@@ -18,13 +18,16 @@ interface ForLoadingWorkPlans {
  * usage waited out and resumed by its id (CORE-FR-259).
  */
 interface ForRunningAgentSessions extends ForCheckingAgentCli {
-    /** One fresh session run in the repository on this prompt, to its end. */
-    runAgentSession(prompt: string): Promise<AgentSessionEnd>;
+    /** One fresh session run in the repository on this prompt, to its end,
+     *  each tool it calls and each text it writes told to
+     *  `reportSessionActivity` as it comes. */
+    runAgentSession(prompt: string, reportSessionActivity: ReportSessionActivity): Promise<AgentSessionEnd>;
     /** Answered once this moment has come, however far off it is, at once
      *  where it is past: the usage a session stopped for waited out. */
     waitForUsage(usageRetryMoment: Date): Promise<void>;
-    /** The session of this id run on again, on this prompt, to its end. */
-    resumeAgentSession(sessionId: string, prompt: string): Promise<AgentSessionEnd>;
+    /** The session of this id run on again, on this prompt, to its end, told
+     *  as it goes as a fresh one is. */
+    resumeAgentSession(sessionId: string, prompt: string, reportSessionActivity: ReportSessionActivity): Promise<AgentSessionEnd>;
 }
 
 /**
