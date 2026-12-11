@@ -6,8 +6,6 @@ Stable version: **1.4.1**
 
 **Your team's way of working, written once for coding agents.**
 
-Join the community on [Discord](https://discord.gg/QVErC87JB).
-
 Keep coding standards, workflows, tools and permissions in a **charter**:
 small Markdown files you can review, test and share. Cherry Works compiles
 them into the files **Claude Code** and **Codex** read.
@@ -98,6 +96,46 @@ ask your agent `/charter-release`.
 | Charter | What it gives your agent | Install |
 | --- | --- | --- |
 | sdd-charter | Spec-driven development: a spec set with a status per story and a roadmap of their dependencies, and six commands (`/sdd-init`, `/sdd-plan`, `/sdd-implement`, `/sdd-bug-fix`, `/sdd-status`, `/sdd-report`) that take each story from request to merge, stopping for your yes at each step. | Not public: [contact the author](#contributors) for access. |
+
+## Leave a whole plan to Claude Code
+
+Write the plan, run `cw work`, and walk away. It builds every story to the
+end, one fresh Claude Code session per story, and asks you nothing on the way:
+
+`plan.json`:
+
+```json
+{
+  "commands": { "implement": "/sdd-non-interactive-implement" },
+  "stories": [
+    { "id": "login", "title": "Sign in with email", "status": "Done" },
+    { "id": "reset-password", "title": "Reset a forgotten password", "status": "In Progress" },
+    { "id": "profile", "title": "Edit your profile", "status": "Todo" }
+  ]
+}
+```
+
+Here `cw work plan.json` skips `login`, which is already `Done`, and runs two
+sessions on that same command, which picks the next story itself: one builds `reset-password`, the next builds
+`profile`. A story's `status` is `Todo`, `In Progress` or `Done`.
+
+```bash
+cw work plan.json                          # every story, until each is Done
+cw work "fix the flaky checkout test"      # or one prompt, carried to the end
+```
+
+- **One command for the whole plan.** Each session gets `commands.implement`
+  as written; the command picks the next story and marks it `Done`.
+- **Survives a usage limit.** When your Claude usage runs out, `cw work`
+  waits until it comes back and resumes the same session where it stopped.
+- **Stops where it should.** A session that makes no story `Done` stops the
+  run, naming the story and why.
+- **Quiet until it ends.** One line as each story is done, stops or waits,
+  then one answer for the whole run.
+- **Works with any charter, or none.** It reads only the plan's `stories` and
+  their `status`.
+
+Every session runs with every tool allowed: run it only on a plan you trust.
 
 ## Work from the terminal or browser
 

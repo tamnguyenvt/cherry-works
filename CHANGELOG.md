@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.5.0 — 2026-12-11
+
+- `cw work <plan>` builds every story of a plan JSON with Claude Code, one session per story on the plan's `commands.implement`, until every story is `Done`.
+- `cw work <prompt>` runs one prompt to the end in one Claude Code session.
+- `cw work` waits out a Claude usage limit and resumes where it stopped; it allows every tool, so run it only on a plan you trust.
+- The library exports `ClaudeSessions` and `FileWorkPlanRepository`, and `composeApplications` takes your own `agentSessionRunner` and `workPlanRepository`.
+
 ## 1.4.2 — 2026-11-24
 
 - No change for users: `cw` and the library work as they did in 1.4.1.
