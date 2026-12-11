@@ -130,8 +130,8 @@ cw work "fix the flaky checkout test"      # or one prompt, carried to the end
   waits until it comes back and resumes the same session where it stopped.
 - **Stops where it should.** A session that makes no story `Done` stops the
   run, naming the story and why.
-- **Quiet until it ends.** One line as each story is done, stops or waits,
-  then one answer for the whole run.
+- **Quiet until it ends.** One line as each session starts or resumes, and
+  as each story is done, stops or waits, then one answer for the whole run.
 - **Works with any charter, or none.** It reads only the plan's `stories` and
   their `status`.
 

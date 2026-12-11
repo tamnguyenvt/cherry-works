@@ -500,7 +500,7 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
         const agentSessionEnd = await this.#runAgentSessionPastUsageLimits(
           planOrPrompt,
           usageRetryPolicy,
-          (usageWaitText) => this.progressReporter.reportProgress(`The prompt ${usageWaitText}\n`),
+          (sessionEventText) => this.progressReporter.reportProgress(`The prompt ${sessionEventText}\n`),
         );
         const isPromptDone = agentSessionEnd.hasEndedInError !== true;
         // A prompt's session ended in error is a stop, said as one (CORE-FR-260).
@@ -512,8 +512,9 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
         });
       }
       const workRun = new WorkRun(workPlan);
-      // One line each time a story is done, stops, or waits for usage,
-      // naming it and how many of the plan are done (CORE-FR-260).
+      // One line each time a session starts or resumes, or a story is done,
+      // stops, or waits for usage, naming it and how many of the plan are
+      // done (CORE-FR-260, CORE-FR-261).
       const reportWorkLine = (storyId: string, storyEventText: string) =>
         this.progressReporter.reportProgress(
           `${storyId} ${storyEventText} · ${workRun.doneStoryIds.length} of ${workRun.workPlan.stories.length} stories done\n`,
@@ -525,7 +526,8 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
       // (CORE-FR-249).
       while (workRun.isWorkLeft) {
         // The first story not done, the one the command will likely build:
-        // what a wait for usage is said of (CORE-FR-260).
+        // what a session's start and a wait for usage are said of
+        // (CORE-FR-260, CORE-FR-261).
         const notDoneStoryId = workRun.workPlan.findNotDoneStory()!.id;
         const previouslyDoneStoryIds = workRun.doneStoryIds;
         let agentSessionEnd: AgentSessionEnd;
@@ -534,7 +536,7 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
           agentSessionEnd = await this.#runAgentSessionPastUsageLimits(
             workRun.workPlan.implementCommand,
             usageRetryPolicy,
-            (usageWaitText) => reportWorkLine(notDoneStoryId, usageWaitText),
+            (sessionEventText) => reportWorkLine(notDoneStoryId, sessionEventText),
           );
           const reloadedWorkPlan = await this.#loadWorkPlan(planPath);
           if (reloadedWorkPlan === undefined)
@@ -586,23 +588,25 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
   /**
    * One fresh session on this prompt, to its end. The usage run out stops
    * nothing: it is waited out, as long as it takes, till it comes back — the
-   * time the limit named, else trying again at intervals, each wait told to
-   * `reportUsageWait` — then that same session is resumed, told only that the
-   * usage is back, or a fresh one started on the same prompt where it is
-   * gone (CORE-FR-259).
+   * time the limit named, else trying again at intervals — then that same
+   * session is resumed, told only that the usage is back, or a fresh one
+   * started on the same prompt where it is gone (CORE-FR-259). Each start,
+   * wait and resume is told to `reportSessionEvent` as it begins
+   * (CORE-FR-260, CORE-FR-261).
    */
   async #runAgentSessionPastUsageLimits(
     prompt: string,
     usageRetryPolicy: UsageRetryPolicy,
-    reportUsageWait: (usageWaitText: string) => void,
+    reportSessionEvent: (sessionEventText: string) => void,
   ): Promise<AgentSessionEnd> {
+    reportSessionEvent("starts");
     let agentSessionEnd = await this.#agentSessionRunner.runAgentSession(prompt);
     while (agentSessionEnd.usageLimit !== undefined) {
       const { resetsAt } = agentSessionEnd.usageLimit;
       const usageRetryMoment = usageRetryPolicy.retryMomentOf(resetsAt, this.#clock.tellTime());
       const usageRetryIsoText = usageRetryMoment.toISOString();
       const usageRetryText = `${usageRetryIsoText.slice(0, 10)} ${usageRetryIsoText.slice(11, 19)} UTC`;
-      reportUsageWait(
+      reportSessionEvent(
         resetsAt !== undefined && usageRetryMoment.getTime() === resetsAt.getTime()
           ? `waits for usage till ${usageRetryText}`
           : resetsAt === undefined
@@ -610,10 +614,12 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
             : `waits for usage, whose time has passed: trying again at ${usageRetryText}`,
       );
       await this.#agentSessionRunner.waitForUsage(usageRetryMoment);
+      reportSessionEvent("resumes, its usage back");
       const resumedAgentSessionEnd = await this.#agentSessionRunner.resumeAgentSession(
         agentSessionEnd.sessionId,
         "Your Claude usage has come back. Go on from where you stopped.",
       );
+      if (resumedAgentSessionEnd.isSessionGone) reportSessionEvent("starts afresh, its session gone");
       agentSessionEnd = resumedAgentSessionEnd.isSessionGone
         ? await this.#agentSessionRunner.runAgentSession(prompt)
         : resumedAgentSessionEnd;

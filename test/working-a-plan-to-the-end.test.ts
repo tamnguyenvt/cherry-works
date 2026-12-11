@@ -208,7 +208,9 @@ test("no dependency is read: which story a session builds is the command's to ch
   assert.equal(workingRun.agentSessions.prompts.length, 2);
   assert.equal(workRunReport.isEveryStoryDone, true);
   assert.deepEqual(workingRun.progressReporter.reports, [
+    "Story 1 starts · 0 of 2 stories done\n",
     "Story 2 done · 1 of 2 stories done\n",
+    "Story 1 starts · 1 of 2 stories done\n",
     "Story 1 done · 2 of 2 stories done\n",
   ]);
 });
@@ -225,8 +227,10 @@ test("a session that makes more than one story Done says each done, and the run 
   assert.equal(workingRun.agentSessions.prompts.length, 2);
   assert.equal(workRunReport.isEveryStoryDone, true);
   assert.deepEqual(workingRun.progressReporter.reports, [
+    "Story 1 starts · 0 of 3 stories done\n",
     "Story 1 done · 2 of 3 stories done\n",
     "Story 2 done · 2 of 3 stories done\n",
+    "Story 3 starts · 2 of 3 stories done\n",
     "Story 3 done · 3 of 3 stories done\n",
   ]);
 });
@@ -334,9 +338,12 @@ test("cw work answers once when it ends, each story done, not started or stopped
   assert.match(doneAnswerText, /Story 1.*Title 1/);
   assert.match(doneAnswerText, /Story 2.*Title 2/);
   assert.match(doneAnswerText, /Every story is done\./);
-  // Nothing printed while it ran but the lines of each story done.
+  // Nothing printed while it ran but the lines of each session started and
+  // each story done.
   assert.deepEqual(doneRun.progressReporter.reports, [
+    "Story 1 starts · 0 of 2 stories done\n",
     "Story 1 done · 1 of 2 stories done\n",
+    "Story 2 starts · 1 of 2 stories done\n",
     "Story 2 done · 2 of 2 stories done\n",
   ]);
 
@@ -447,7 +454,11 @@ test("a prompt's session stopped for the usage is waited out and that same sessi
   const promptRunReportDTO = await workingRun.charterRuntimeApp.runWork("Do it");
   assert.deepEqual(workingRun.agentSessions.waitedUntilMoments, [usageBackMoment]);
   assert.deepEqual(workingRun.agentSessions.resumedSessionIds, ["session-1"]);
-  assert.deepEqual(workingRun.progressReporter.reports, ["The prompt waits for usage till 2026-12-10 15:00:00 UTC\n"]);
+  assert.deepEqual(workingRun.progressReporter.reports, [
+    "The prompt starts\n",
+    "The prompt waits for usage till 2026-12-10 15:00:00 UTC\n",
+    "The prompt resumes, its usage back\n",
+  ]);
   assert.equal(promptRunReportDTO.type, "PromptRunReport");
   if (promptRunReportDTO.type !== "PromptRunReport") return;
   assert.deepEqual(promptRunReportDTO.data, { prompt: "Do it", isDone: true, lastMessageText: "Done at last." });
@@ -458,7 +469,7 @@ test("a prompt's run answers once with the session's last message, exiting 0 onl
   const { exitCode, writtenTexts } = await runWork(failedRun.cli, ["work", "Do it"]);
   assert.equal(exitCode, EXIT_FAILURE);
   assert.match(writtenTexts.join(""), /It broke\./);
-  assert.deepEqual(failedRun.progressReporter.reports, ["The prompt stopped\n"]);
+  assert.deepEqual(failedRun.progressReporter.reports, ["The prompt starts\n", "The prompt stopped\n"]);
 });
 
 test("cw work with a prompt is refused, starting no session, where Claude Code cannot be started (CORE Story 74 scenario 5)", async () => {
@@ -500,7 +511,7 @@ test("a session stopped because the usage ran out is not stopped: the run says i
   assert.deepEqual(workingRun.agentSessions.resumedSessionIds, ["session-1"]);
   assert.equal(workingRun.agentSessions.prompts.length, 3);
   assert.equal(
-    workingRun.progressReporter.reports[0],
+    workingRun.progressReporter.reports[1],
     "Story 1 waits for usage till 2026-12-10 15:00:00 UTC · 0 of 2 stories done\n",
   );
 });
@@ -529,7 +540,7 @@ test("the usage run out with no time said for its return: the run tries again at
     ["2026-12-10T12:15:00.000Z", "2026-12-10T12:30:00.000Z", "2026-12-10T12:45:00.000Z"],
   );
   assert.equal(
-    workingRun.progressReporter.reports[0],
+    workingRun.progressReporter.reports[1],
     "Story 1 waits for usage, which named no time: trying again at 2026-12-10 12:15:00 UTC · 0 of 2 stories done\n",
   );
 });
@@ -544,7 +555,7 @@ test("a usage limit naming a time already past is tried again one interval from 
   await workRunReportOf(workingRun);
   assert.deepEqual(workingRun.agentSessions.waitedUntilMoments, [new Date("2026-12-10T12:15:00Z")]);
   assert.equal(
-    workingRun.progressReporter.reports[0],
+    workingRun.progressReporter.reports[1],
     "Story 1 waits for usage, whose time has passed: trying again at 2026-12-10 12:15:00 UTC · 0 of 2 stories done\n",
   );
 });
@@ -624,9 +635,60 @@ test("the run prints one line each time a story is done, stops, or waits for usa
   });
   await workRunReportOf(workingRun);
   assert.deepEqual(workingRun.progressReporter.reports, [
+    "Story 1 starts · 0 of 3 stories done\n",
     "Story 1 done · 1 of 3 stories done\n",
+    "Story 2 starts · 1 of 3 stories done\n",
     "Story 2 waits for usage till 2026-12-10 15:00:00 UTC · 1 of 3 stories done\n",
+    "Story 2 resumes, its usage back · 1 of 3 stories done\n",
     "Story 2 done · 2 of 3 stories done\n",
+    "Story 3 starts · 2 of 3 stories done\n",
     "Story 3 stopped · 2 of 3 stories done\n",
+  ]);
+});
+
+test("each fresh session over a plan is said as it starts, naming the first story not done and how many are done (CORE Story 77 scenario 1, CORE-SC-081)", async () => {
+  const workingRun = workingOver(twoStories, (nextStoryId, markStoryDone) => {
+    // The line is printed before the session's work is over.
+    assert.equal(
+      workingRun.progressReporter.reports.at(-1),
+      `${nextStoryId} starts · ${nextStoryId === "Story 1" ? 0 : 1} of 2 stories done\n`,
+    );
+    markStoryDone(nextStoryId);
+    return agentSessionEndOf();
+  });
+  await workRunReportOf(workingRun);
+  assert.equal(workingRun.agentSessions.prompts.length, 2);
+});
+
+test("a prompt's session is said as it starts (CORE Story 77 scenario 2)", async () => {
+  const workingRun = workingOver([], () => {
+    assert.deepEqual(workingRun.progressReporter.reports, ["The prompt starts\n"]);
+    return agentSessionEndOf("Done.");
+  });
+  const promptRunReportDTO = await workingRun.charterRuntimeApp.runWork("Do it");
+  assert.equal(promptRunReportDTO.type, "PromptRunReport");
+  assert.deepEqual(workingRun.progressReporter.reports, ["The prompt starts\n"]);
+});
+
+test("a session resumed once the usage is back, or started afresh where it is gone, is said so, naming the story the wait named (CORE Story 77 scenario 3)", async () => {
+  const goneRun = workingOver(twoStories, (nextStoryId, markStoryDone, resumedSessionId) => {
+    if (resumedSessionId !== undefined)
+      return {
+        lastMessageText: `No conversation found with session ID: ${resumedSessionId}`,
+        hasEndedInError: true,
+        isSessionGone: true,
+      };
+    if (nextStoryId === "Story 1" && goneRun.agentSessions.prompts.length === 1)
+      return usageRunOutEndOf(new Date("2026-12-10T15:00:00Z"));
+    markStoryDone(nextStoryId);
+    return agentSessionEndOf();
+  });
+  await workRunReportOf(goneRun);
+  assert.deepEqual(goneRun.progressReporter.reports.slice(0, 5), [
+    "Story 1 starts · 0 of 2 stories done\n",
+    "Story 1 waits for usage till 2026-12-10 15:00:00 UTC · 0 of 2 stories done\n",
+    "Story 1 resumes, its usage back · 0 of 2 stories done\n",
+    "Story 1 starts afresh, its session gone · 0 of 2 stories done\n",
+    "Story 1 done · 1 of 2 stories done\n",
   ]);
 });

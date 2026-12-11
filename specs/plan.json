@@ -1061,6 +1061,18 @@
         "summary": "cw work gives each fresh session the plan's commands.implement as written, reads the plan again, goes on until every story is Done, stops at the first not done where a session made none Done; pnpm test 1188/1188.",
         "date": "2026-12-11"
       }
+    },
+    {
+      "id": "CORE Story 77",
+      "title": "Say each session `cw work` starts or resumes, as it starts",
+      "status": "Done",
+      "dependsOn": [
+        "CORE Story 76"
+      ],
+      "evidence": {
+        "summary": "cw work prints one line as each session starts, resumes once the usage is back, or starts afresh where it is gone, naming the first story not done and how many are done, or the prompt; pnpm test 1191/1191.",
+        "date": "2026-12-11"
+      }
     }
   ]
 }

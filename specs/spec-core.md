@@ -1448,6 +1448,25 @@ A developer keeps a plan whose stories a charter builds one by one. Before this,
 
 ---
 
+### CORE Story 77 - Say each session `cw work` starts or resumes, as it starts (Priority: P2)
+
+**Status**: Done
+
+A developer runs `cw work` and walks away, or watches it. Before this, nothing was printed until a story was done, stopped or waited for usage, which in a long story is many minutes of an empty screen: whoever looks cannot tell whether it works, or which story it is on. Now `cw work` prints one line as it starts each session, and one as it resumes a session once the usage is back, so the screen says at once that it works and where it is.
+
+**Why this priority**: A run that says nothing for many minutes looks hung, and a developer who stops it to check loses the work under way; it changes no work done, so it waits on nothing more urgent.
+
+**Independent Test**: In a scratch folder, with a plan file of two stories not done, run `cw work` on it with a Claude that builds the first story not done each time. Confirm that before each session's work it printed one line naming the first story not done and how many of the plan's stories are done, and that the answer and exit status are as before. Run it again on a prompt, and confirm one line said the prompt's session started before its answer.
+
+**Acceptance Scenarios**:
+
+1. **Given** a plan with stories not done, **When** `cw work` starts a fresh session on it, **Then** it prints one line, before the session's work is over, naming the first story not done as the session starts and how many of the plan's stories are done ([CORE-FR-261](#core-fr-261), [CORE-SC-081](#core-sc-081)).
+2. **Given** a prompt, **When** `cw work` starts its session, **Then** it prints one line saying the prompt's session has started ([CORE-FR-261](#core-fr-261)).
+3. **Given** a wait for usage over, **When** `cw work` resumes that session, or starts a fresh one where it can no longer be resumed, **Then** it prints one line saying so, naming the story as the wait named it, or the prompt's session ([CORE-FR-261](#core-fr-261)).
+4. **Given** a run with these lines, **When** it ends, **Then** its one answer and its exit status are as they were without them ([CORE-FR-253](#core-fr-253), [CORE-FR-255](#core-fr-255)).
+
+---
+
 ### Edge Cases
 
 **The charter and its engine**
@@ -1560,6 +1579,7 @@ A developer keeps a plan whose stories a charter builds one by one. Before this,
 - A folder named `*.json` — refused as no plan file, showing a plan file as it is written ([CORE-FR-254](#core-fr-254), [CORE-FR-258](#core-fr-258)).
 - The usage running out again in a session resumed — `cw work` waits again, as it did the first time ([CORE-FR-259](#core-fr-259)).
 - A session that stopped for the usage and can no longer be resumed — a fresh session is started on the same command or prompt ([CORE-FR-259](#core-fr-259)).
+- A session that builds a story other than the first not done — the line said as it started still names the first not done; the line said when the session is over names the stories it made done ([CORE-FR-260](#core-fr-260), [CORE-FR-261](#core-fr-261)).
 - The developer stopping `cw work` while it waits — the story stands as its session left it; run again, the plan goes on from the first story not done ([CORE-FR-259](#core-fr-259), [CORE-FR-248](#core-fr-248)).
 
 ## Requirements *(mandatory)*
@@ -1886,7 +1906,7 @@ A developer keeps a plan whose stories a charter builds one by one. Before this,
 - <a id="core-fr-248"></a>**CORE-FR-248**: `cw work <plan>`, where `<plan>` names a JSON file, MUST work it by the command its `commands.implement` names: one fresh Claude session at a time, in the folder `cw work` runs in, given that command as written and nothing of which story; once each session is over it MUST read the plan again and start the next, until every story its `stories` lists is marked `Done`. No dependency of a story, and no other command, MUST be read.
 - <a id="core-fr-249"></a>**CORE-FR-249**: A session `cw work` started MUST count as over only once it has stopped and every subagent it started has stopped; nothing MUST be checked before.
 - <a id="core-fr-250"></a>**CORE-FR-250**: A story of a plan MUST count as done only where the plan, as last read, holds its `status` as `Done`; a story with no `status` is not done.
-- <a id="core-fr-251"></a>**CORE-FR-251**: `cw work` MUST hand each session the plan's implement command, or the prompt, as written, adding nothing of any charter or skill, and MUST know none. While it runs, it MUST ask the developer nothing, print nothing but the lines [CORE-FR-260](#core-fr-260) names and its one answer, and notify them of nothing.
+- <a id="core-fr-251"></a>**CORE-FR-251**: `cw work` MUST hand each session the plan's implement command, or the prompt, as written, adding nothing of any charter or skill, and MUST know none. While it runs, it MUST ask the developer nothing, print nothing but the lines [CORE-FR-260](#core-fr-260) and [CORE-FR-261](#core-fr-261) name and its one answer, and notify them of nothing.
 - <a id="core-fr-252"></a>**CORE-FR-252**: Where a session over a plan is over and no story became `Done` during it, `cw work` MUST stop at once, starting no other session, and exit with a fault status; its answer MUST name the first story not done as stopped, and why the session stopped, as its last message says.
 - <a id="core-fr-253"></a>**CORE-FR-253**: When it ends, `cw work` on a plan MUST answer once, naming each story of the plan it works as done, not started, or stopped and why; it MUST exit 0 only where every one is done, and MUST start no session for a plan every story of which is done.
 - <a id="core-fr-254"></a>**CORE-FR-254**: `cw work` MUST be refused, starting no session and naming which, where the plan named is a folder, or a file that cannot be read as a JSON object whose `commands.implement` is text that is not empty and whose `stories` is a list of entries each with an `id`, and a `status` of `Todo`, `In Progress` or `Done` where it holds one — the refusal showing a plan file as it is written — or where Claude Code cannot be started.
@@ -1894,6 +1914,7 @@ A developer keeps a plan whose stories a charter builds one by one. Before this,
 - <a id="core-fr-258"></a>**CORE-FR-258**: What follows `cw work` MUST be taken as a plan where it names a file there whose name ends in `.json`, and as a prompt where nothing is there of that name or the name does not end in `.json`; a folder of that name MUST be refused as [CORE-FR-254](#core-fr-254) says.
 - <a id="core-fr-259"></a>**CORE-FR-259**: Where a session stops because the developer's Claude usage has run out, `cw work` MUST NOT count it stopped: it MUST wait, with no limit on how long, until the usage comes back — till the time the limit names where it names one, else trying again at intervals — starting nothing meanwhile, and then resume that same session, told only that the usage is back and to go on from where it stopped, or, where it can no longer be resumed, start a fresh one on the same prompt; only the developer stopping `cw work` ends the wait.
 - <a id="core-fr-260"></a>**CORE-FR-260**: While it runs, `cw work` MUST print one line each time a story of a plan is done, a story stops, or it starts waiting for usage, naming the story — the prompt's session, for a prompt — and, for a plan, how many of its stories are done, and for a wait the time it waits till where known.
+- <a id="core-fr-261"></a>**CORE-FR-261**: As it starts a session, and as it resumes one, or starts a fresh one in its place, once a wait for usage is over, `cw work` MUST print one line saying so before that session's work is over, naming, for a plan, the first story not done as the session starts — the story the implement command most likely builds — and how many of its stories are done, and, for a prompt, the prompt's session.
 
 ### Key Entities
 
@@ -2015,6 +2036,7 @@ A developer keeps a plan whose stories a charter builds one by one. Before this,
 - <a id="core-sc-078"></a>**CORE-SC-078**: From the moment the developer runs `cw work` until it answers, 0 questions are put to them.
 - <a id="core-sc-079"></a>**CORE-SC-079**: In 100% of runs of `cw work`, no story is checked, and no session started, while a session or a subagent it started still runs.
 - <a id="core-sc-080"></a>**CORE-SC-080**: Where the developer's Claude usage runs out during a run, the run goes on to its end with 0 commands typed by the developer.
+- <a id="core-sc-081"></a>**CORE-SC-081**: In 100% of sessions `cw work` starts, a line saying which story it starts on is printed within 5 seconds of the session starting.
 
 ## Assumptions
 
