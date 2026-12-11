@@ -91,16 +91,14 @@ composition root's `composition.ts` and `main.ts` keep their bare names; a value
     `logPath.evalWorktreesFolderPath`), `Promptfoo` (`ForRunningPromptfoo`: `isInstalled`,
     `installPromptfoo`, `evaluateTest`, `readLogs`: each run kept under
     `logPath.evalRunsFolderPath`), `Shell` (`ForRunningShellCommands`: `runShellCommand`),
-    `GitHistory` (`ForReadingGitHistory`: `readCurrentBranchName`,
-    `readHeadCommitId`, `listCommitSubjectsSince`: what `cw work` reads to
-    tell a story's commit landed), `ClaudeSessions` in `claude/`
+    `ClaudeSessions` in `claude/`
     (`ForRunningAgentSessions`: `runAgentSession`, one `claude -p` working
-    session in the repository under an id of its own, ended only once its
-    subagents have stopped, and saying where it stopped because the usage ran
-    out; `waitForUsage`, the usage waited out till a moment;
-    `resumeAgentSession`, that session run on by its id),
-    `FileWorkPlanRepository` (`ForLoadingWorkPlans`: `loadWorkPlan`, a
-    `plan.json` and the `spec-*.md` beside it); each
+    session in the folder `cw work` runs in, under an id of its own, ended
+    only once its subagents have stopped, and saying where it ended in error
+    or stopped because the usage ran out; `waitForUsage`, the usage waited
+    out till a moment; `resumeAgentSession`, that session run on by its id),
+    `FileWorkPlanRepository` (`ForLoadingWorkPlans`: `loadWorkPlan`, a plan's
+    JSON file); each
     agent's own command line is its agent's (`ForCheckingAgentCli`:
     `isInstalled`; `ForRunningAgentCli`: `askAgent`). Each reads the log's layout through the port it answers.
   - `workspace/infra/`: `FileWorkspaceSettingsRepository`, answering
@@ -181,8 +179,11 @@ charter's two applications, in DTOs, and holds no model of the charter's
   answering `ForRunningCharter`: the sensors of a signal, the calls forwarded
   to the mcp origins, the main context of the agent named counted exactly
   beside its estimate, the evaluations and their log under `.cw/log/`, the
-  sessions, and a plan worked to the end, one session per story, its
-  `WorkPlan` read off `plan.json` and the specs beside it (`work/`); handed `RuntimeSettings` when it is composed.
+  sessions, and a plan or a prompt worked to the end knowing no charter, one
+  session per story of a plan on its prompt, its `WorkPlan` read off the
+  plan's JSON file, a story done where it is marked `Done` there, and a
+  session stopped for the usage tried again as `UsageRetryPolicy` says
+  (`work/`); handed `RuntimeSettings` when it is composed.
 - `shared/` — what is neither's: `DomainFault`, `ApplicationService` in
   `app/application-service.base.ts`, `dto()` and the faults' DTOs, `FaultDTOs`,
   in `app/port/in/`, with `index.ts` beside them, the kernel's DTO entry:

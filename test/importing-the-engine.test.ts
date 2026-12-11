@@ -829,7 +829,6 @@ const CW_ADAPTER_NAMES = [
   "FileSessionAnalysisRepository",
   "FileWorkPlanRepository",
   "FileWorkspaceSettingsRepository",
-  "GitHistory",
   "GitSources",
   "GitWorktrees",
   "KeychainCredentialsRepository",

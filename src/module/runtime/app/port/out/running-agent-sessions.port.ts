@@ -5,12 +5,12 @@ import type { ForCheckingAgentCli } from "./running-agent-cli.port.js";
 export { AdapterFault, FailedAgentCliFault } from "#module/shared/module.js";
 
 /**
- * DRIVEN PORT — an agent's own command line, run headless in the repository
- * as a whole working session: one prompt handed over, every tool the session
- * reaches for run with no one asked, and the session answered once it has
- * stopped and every subagent it started has stopped (CORE-FR-248,
- * CORE-FR-249); a session stopped for the usage waited out and resumed by
- * its id (CORE-FR-259).
+ * DRIVEN PORT — an agent's own command line, run headless in the folder
+ * `cw work` runs in as a whole working session: one prompt handed over as
+ * written, every tool the session reaches for run with no one asked, and the
+ * session answered once it has stopped and every subagent it started has
+ * stopped (CORE-FR-248, CORE-FR-249, CORE-FR-255); a session stopped for the
+ * usage waited out and resumed by its id (CORE-FR-259).
  */
 export interface ForRunningAgentSessions extends ForCheckingAgentCli {
   /** One fresh session run in the repository on this prompt, to its end. */
@@ -28,6 +28,8 @@ export interface AgentSessionEnd {
   readonly sessionId: string;
   /** The session's last message, or what the command line said of its error. */
   readonly lastMessageText: string;
+  /** Where the command line said the session ended in error (CORE-FR-255). */
+  readonly hasEndedInError?: boolean;
   /** Where it stopped because the developer's usage ran out: when the usage
    *  comes back, where the limit named it (CORE-FR-259). */
   readonly usageLimit?: UsageLimit;

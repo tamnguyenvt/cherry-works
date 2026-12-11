@@ -49,7 +49,6 @@ export {
   OrphanPrimitiveFault,
   OverlappingPrimitiveFoldersFault,
   PathOutsideFolderFault,
-  RefusedGitHistoryFault,
   RefusedSecretStoreFault,
   RefusedSignInFault,
   RefusedWorktreeFault,

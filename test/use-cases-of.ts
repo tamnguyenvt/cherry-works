@@ -28,7 +28,6 @@ import type { ForRunningCharter } from "../src/module/runtime/app/port/in/runnin
 import type { ForKeepingWorktrees } from "../src/module/runtime/app/port/out/keeping-worktrees.port.js";
 import type { ForLoadingSessionAnalysis } from "../src/module/runtime/app/port/out/loading-session-analysis.port.js";
 import type { ForLoadingWorkPlans } from "../src/module/runtime/app/port/out/loading-work-plans.port.js";
-import type { ForReadingGitHistory } from "../src/module/runtime/app/port/out/reading-git-history.port.js";
 import type {
   ForCheckingAgentCli,
   ForRunningAgentCli,
@@ -196,7 +195,7 @@ export function commandLineOf(
  *  authoring's application; the mcp origins reached only where a test gives
  *  `mcpServerCaller`, the sensors run through `shell`, the cases evaluated in
  *  worktrees `worktreeKeeper` adds through `promptfooRunner`, the plans worked
- *  through `agentSessionRunner`, `gitHistoryReader` and `workPlanRepository`, and the sessions read
+ *  through `agentSessionRunner` and `workPlanRepository`, and the sessions read
  *  through `sessionAnalysisRepository`, or the one `sessionAnalysisRepositoryOf`
  *  sets up on the folder the settings name, where it gives them. */
 export function runningCharterOf(
@@ -213,7 +212,6 @@ export function runningCharterOf(
     worktreeKeeper = portNotGiven<ForKeepingWorktrees>("worktreeKeeper"),
     promptfooRunner = portNotGiven<ForRunningPromptfoo>("promptfoo runs"),
     agentSessionRunner = portNotGiven<ForRunningAgentSessions>("agent sessions"),
-    gitHistoryReader = portNotGiven<ForReadingGitHistory>("git histories"),
     workPlanRepository = new FileWorkPlanRepository(fileReader),
     sessionAnalysisRepository = portNotGiven<ForLoadingSessionAnalysis>("sessions"),
     sessionAnalysisRepositoryOf,
@@ -242,7 +240,6 @@ export function runningCharterOf(
     readonly worktreeKeeper?: ForKeepingWorktrees;
     readonly promptfooRunner?: ForRunningPromptfoo;
     readonly agentSessionRunner?: ForRunningAgentSessions;
-    readonly gitHistoryReader?: ForReadingGitHistory;
     readonly workPlanRepository?: ForLoadingWorkPlans;
     readonly sessionAnalysisRepository?: ForLoadingSessionAnalysis;
     readonly sessionAnalysisRepositoryOf?: (sessionAnalysisFolder: string | undefined) => ForLoadingSessionAnalysis;
@@ -281,7 +278,6 @@ export function runningCharterOf(
       worktreeKeeper,
       promptfooRunner,
       agentSessionRunner,
-      gitHistoryReader,
       workPlanRepository,
       sessionAnalysisRepositoryOf?.(settings.sessionAnalysisFolder) ?? sessionAnalysisRepository,
       clock,

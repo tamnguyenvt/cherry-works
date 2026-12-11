@@ -10,7 +10,6 @@ export { RuntimeDTOs } from "./app/port/in/runtime.dto.js";
 export type { ForKeepingWorktrees } from "./app/port/out/keeping-worktrees.port.js";
 export type { ForLoadingSessionAnalysis } from "./app/port/out/loading-session-analysis.port.js";
 export { type ForLoadingWorkPlans, RawWorkPlan } from "./app/port/out/loading-work-plans.port.js";
-export type { ForReadingGitHistory } from "./app/port/out/reading-git-history.port.js";
 export {
   AdapterFault,
   type Answer,

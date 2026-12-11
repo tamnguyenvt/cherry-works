@@ -953,10 +953,15 @@
     },
     {
       "id": "CORE Story 74",
-      "title": "Hand a request over once and have it worked to the end with `cw work`",
+      "title": "Work one prompt to the end with `cw work`",
+      "prompt": "/sdd-non-interactive-implement CORE Story 74",
       "dependsOn": [
         "CORE Story 75"
-      ]
+      ],
+      "evidence": {
+        "summary": "cw work knows no charter: a plan JSON's prompts worked in order, done where marked Done, or one prompt; usage waited out; pnpm test 1185/1185.",
+        "date": "2026-12-11"
+      }
     }
   ]
 }

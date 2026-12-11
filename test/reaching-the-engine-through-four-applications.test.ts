@@ -82,7 +82,7 @@ const operationNamesByPortName = {
     "evaluateCharter",
     "analyzeEvalLog",
     "summarizeSessions",
-    "runPlanStories",
+    "runWork",
   ],
   ForManagingWorkspace: ["readWorkspaceSettings", "setUpWorkspace"],
 } as const;
@@ -338,7 +338,7 @@ test("every operation of the engine, called over a charter, answers the caller p
       evaluateCharter: () => charterRuntimeApp.evaluateCharter("claude"),
       analyzeEvalLog: () => charterRuntimeApp.analyzeEvalLog(),
       summarizeSessions: () => charterRuntimeApp.summarizeSessions(),
-      runPlanStories: () => charterRuntimeApp.runPlanStories("specs/plan.json"),
+      runWork: () => charterRuntimeApp.runWork("specs/plan.json"),
     },
   };
   assert.deepEqual(

@@ -84,7 +84,7 @@ The main differences between agents:
 | `cw test [--charter]` | Run every case in each charter's `.cw/charter/<charter>/test/`, or one charter's, against the charter |
 | `cw eval [--agent] [--charter]` | Put every case in each charter's `.cw/charter/<charter>/eval/`, or one charter's, to the real agent under promptfoo |
 | `cw eval-analyze [--log]` | Read an evaluation's results, its tool evidence and the agents' session paths, running no agent |
-| `cw work --non-interactive <plan>` | Work every story of a spec folder's `plan.json` to the end, one Claude Code session per story, asking no one; wait out a Claude usage limit and resume the session it stopped; print one line as each story is done, stops or waits for usage, and answer once, when it ends |
+| `cw work <plan or prompt>` | Work every story of a plan to the end — a JSON file whose `stories` each hold a `prompt` and a `status` — one Claude Code session per story not `Done`, in the file's order, on its prompt as written; or, given anything but a JSON file there, one prompt in one session. Asks no one and knows no charter; a story is done where its session leaves it marked `Done`. Waits out a Claude usage limit and resumes the session it stopped; prints one line as each story is done, stops or waits for usage, and answers once, when it ends. Every prompt runs with every tool allowed, as the charter of the folder judges: run it only on a plan you trust |
 | `cw suite add \| edit \| remove [--charter]` | Manage test files, in the charter named or the one this repository authored |
 | `cw charter` | List every charter this repository holds, authored or installed, an installed one with its source and version |
 | `cw charter create <name>` | Make an empty charter of your own |

@@ -16,8 +16,7 @@
 - Read every answer of `cw` laid out at a terminal, or as data with `--json`
 - Mention another primitive by typing `[[` in the portal
 - Install `cw` with one command, know which one runs, and publish releases users can trust
-- Work every story of a plan to the end with `cw work --non-interactive`, asking no one, waiting out a Claude usage limit — [CORE Story 73](../specs/spec-core.md#core-story-73---work-every-story-of-a-plan-to-the-end-with-cw-work-priority-p1), [CORE Story 75](../specs/spec-core.md#core-story-75---wait-out-a-claude-usage-limit-and-go-on-where-the-work-stopped-priority-p1)
-- Hand a request over once with `cw work`: clarify it in one conversation, then have it built to the end — [CORE Story 74](../specs/spec-core.md#core-story-74---hand-a-request-over-once-and-have-it-worked-to-the-end-with-cw-work-priority-p1)
+- Work every story of a plan, or one prompt, to the end with `cw work`, knowing no charter, asking no one, waiting out a Claude usage limit — [CORE Story 73](../specs/spec-core.md#core-story-73---work-every-story-of-a-plan-to-the-end-with-cw-work-priority-p1), [CORE Story 75](../specs/spec-core.md#core-story-75---wait-out-a-claude-usage-limit-and-go-on-where-the-work-stopped-priority-p1), [CORE Story 74](../specs/spec-core.md#core-story-74---work-one-prompt-to-the-end-with-cw-work-priority-p1)
 
 ## Eval — what a charter costs and whether it works
 

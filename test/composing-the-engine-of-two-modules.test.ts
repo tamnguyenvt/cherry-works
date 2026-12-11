@@ -31,7 +31,6 @@ import { FileSessionAnalysisRepository } from "../src/module/runtime/infra/file-
 import { FileWorkPlanRepository } from "../src/module/runtime/infra/file-work-plan.repository.js";
 import { InMemoryAgentCli } from "../src/module/runtime/infra/in-memory/in-memory-agent-cli.adapter.js";
 import { InMemoryAgentSessions } from "../src/module/runtime/infra/in-memory/in-memory-agent-sessions.adapter.js";
-import { InMemoryGitHistory } from "../src/module/runtime/infra/in-memory/in-memory-git-history.adapter.js";
 import { InMemoryPromptfoo } from "../src/module/runtime/infra/in-memory/in-memory-promptfoo.adapter.js";
 import { InMemoryShellCommands } from "../src/module/runtime/infra/in-memory/in-memory-shell-commands.adapter.js";
 import { InMemoryWorktrees } from "../src/module/runtime/infra/in-memory/in-memory-worktrees.adapter.js";
@@ -96,15 +95,10 @@ const filesReachingEveryAdapter = {
     '---\nkind: sensor\nid: stopped\ndescription: Say the agent stopped.\nsignal: Stop\nrun: "echo stopped"\n---\nSay so.\n',
   [repoFileUrlOf(".cw/charter/team/primitive/mcp/billing/index.md")]:
     `---\nkind: mcp\nid: billing\ndescription: Billing.\nendpoint: ${billingEndpoint}\nauth: ["oauth"]\ntools: ["get_file_contents"]\n---\nBilling.\n`,
-  // A plan whose one story is done, and the sdd charter's two steps a
-  // session of it would run: worked, it reads them and starts no session.
-  [repoFileUrlOf(".cw/charter/team/primitive/playbook/sdd-implement/index.md")]:
-    '---\nkind: playbook\nid: sdd-implement\ndescription: Implement a story.\ntriggers: ["implement story"]\n---\nImplement.\n',
-  [repoFileUrlOf(".cw/charter/team/primitive/skill/sdd-finish/index.md")]:
-    '---\nkind: skill\nid: sdd-finish\ndescription: Finish a story.\ntriggers: ["finish story"]\n---\nFinish.\n',
+  // A plan whose one story is marked Done: worked, it reads the plan and
+  // starts no session.
   [repoFileUrlOf("specs/plan.json")]:
-    '{"stories":[{"id":"CORE Story 1","title":"First","dependsOn":[],"evidence":{"summary":"tests pass","date":"2026-12-09"}}]}\n',
-  [repoFileUrlOf("specs/spec-core.md")]: "### CORE Story 1 - First (Priority: P1)\n\n**Status**: Done\n",
+    '{"stories":[{"id":"Story 1","title":"First","prompt":"Build Story 1","status":"Done"}]}\n',
 };
 
 /** Every adapter that would reach past memory, held in memory, over `files`;
@@ -133,7 +127,6 @@ function adaptersInMemory(files: Readonly<Record<string, string>>) {
     clock: new InMemoryClock(new Date("2026-11-10T00:00:00Z")),
     promptfooRunner,
     agentSessionRunner: new InMemoryAgentSessions(() => ({ lastMessageText: "" })),
-    gitHistoryReader: new InMemoryGitHistory(),
   };
 }
 
@@ -241,7 +234,7 @@ async function operationAnswersOf(
     summarizeSessions: () => charterRuntimeApp.summarizeSessions(),
     analyzeEvalLog: () => charterRuntimeApp.analyzeEvalLog(),
     countMainContext: () => charterRuntimeApp.countMainContext("claude"),
-    runPlanStories: () => charterRuntimeApp.runPlanStories("specs/plan.json"),
+    runWork: () => charterRuntimeApp.runWork("specs/plan.json"),
   };
   const operationAnswers: { operationName: string; answer: unknown }[] = [];
   for (const [operationName, operation] of Object.entries(operationByName)) {
@@ -316,8 +309,8 @@ test("the engine's modules are charter, with its applications authoring and proj
     "callTool",
     "countMainContext",
     "evaluateCharter",
-    "runPlanStories",
     "runSensors",
+    "runWork",
     "summarizeSessions",
   ]);
   for (const operationName of runningOperationNames)
@@ -396,7 +389,6 @@ test("runtime asks the charter only through charter's applications, in answers m
     adapters.worktreeKeeper,
     adapters.promptfooRunner,
     adapters.agentSessionRunner,
-    adapters.gitHistoryReader,
     engineAdapters.workPlanRepository,
     engineAdapters.sessionAnalysisRepository,
     adapters.clock,
@@ -465,7 +457,6 @@ const OWN_ADAPTER_CLASS_NAMES_BY_KEY = {
   progressReporter: ["ConsoleReporter"],
   promptfooRunner: ["Promptfoo"],
   agentSessionRunner: ["ClaudeSessions"],
-  gitHistoryReader: ["GitHistory"],
   workPlanRepository: ["FileWorkPlanRepository"],
   credentialsRepository: ["KeychainCredentialsRepository"],
 } as const satisfies Record<keyof EngineAdapters, readonly string[]>;
@@ -640,7 +631,7 @@ const ADAPTER_KEYS_BY_OPERATION_NAME: Readonly<Record<string, readonly string[]>
   summarizeSessions: ["clock", "sessionAnalysisRepository"],
   analyzeEvalLog: ["promptfooRunner"],
   countMainContext: ["agentProvider", "charterRepository", "fileReader", "tokenCounter"],
-  runPlanStories: ["agentSessionRunner", "charterRepository", "fileReader", "gitHistoryReader", "workPlanRepository"],
+  runWork: ["agentSessionRunner", "fileReader", "workPlanRepository"],
 };
 
 test("each adapter the engine is composed with, handed as a test's own, is what every use case using it answers through (CORE Story 55 scenario 28, SDK-SC-005)", async () => {

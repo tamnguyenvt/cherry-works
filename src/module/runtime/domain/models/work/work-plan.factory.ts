@@ -1,16 +1,15 @@
 import { UnreadablePlanFault } from "../runtime.fault.js";
-import { StoryStatus, type StoryStatusName } from "./story-status.value-object.js";
 import { WorkPlan, WorkStory } from "./work-plan.js";
 
-/** Makes the plan `cw work` works out of what the spec folder keeps. */
+/** Makes the plan `cw work` works out of the file it is kept in. */
 export class WorkPlanFactory {
   /**
-   * The plan as `plan.json` lists its stories, each with the status its
-   * heading's spec marks it with right under it. A plan that is no JSON, or
-   * lists its stories other than as `WorkPlan.schema` says, is raised
-   * (CORE-FR-254).
+   * The plan as its file lists its stories, keeping only those holding a
+   * prompt, each done where its status reads `Done`. A plan that is no JSON,
+   * or lists its stories other than as `WorkPlan.schema` says, is raised
+   * (CORE-FR-248, CORE-FR-254).
    */
-  static create(planFilePath: string, planText: string, specTexts: readonly string[]): WorkPlan {
+  static create(planFilePath: string, planText: string): WorkPlan {
     let planJson: unknown;
     try {
       planJson = JSON.parse(planText);
@@ -23,20 +22,13 @@ export class WorkPlanFactory {
         planFilePath,
         // An issue past the list itself is one story's.
         workPlanParse.error.issues.some((planIssue) => planIssue.path.length > 1)
-          ? 'a story is not { "id", "title", "dependsOn" }, with its "evidence" as { "summary", "date" }'
+          ? 'a story is not { "id" }, with its "title", "prompt" and "status" as text where it has them'
           : 'it holds no "stories" list',
       );
-    const statusByStoryId = new Map<string, StoryStatus>();
-    for (const specText of specTexts)
-      for (const statusMatch of specText.matchAll(
-        new RegExp(`^### (.+?) - .*\\r?\\n\\r?\\n\\*\\*Status\\*\\*: (${StoryStatus.names.join("|")})\\s*$`, "gm"),
-      ))
-        statusByStoryId.set(statusMatch[1]!, StoryStatus.of(statusMatch[2] as StoryStatusName));
     return new WorkPlan(
-      workPlanParse.data.stories.map(
-        ({ id, title, dependsOn, evidence }) =>
-          new WorkStory(id, title, dependsOn, statusByStoryId.get(id), evidence !== undefined),
-      ),
+      workPlanParse.data.stories
+        .filter(({ prompt }) => prompt !== undefined && prompt.trim() !== "")
+        .map(({ id, title, prompt, status }) => new WorkStory(id, title ?? id, prompt!, status === "Done")),
     );
   }
 
@@ -44,7 +36,7 @@ export class WorkPlanFactory {
   static #unreadablePlanFaultOf(planFilePath: string, reason: string): UnreadablePlanFault {
     return new UnreadablePlanFault(
       `${planFilePath} cannot be read as a plan: ${reason}.`,
-      'Run "/sdd-analyze", or name the plan.json of a spec folder.',
+      `Name a JSON file written as ${WorkPlan.exampleText}`,
       { internal: false },
     );
   }

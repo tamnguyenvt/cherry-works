@@ -175,6 +175,17 @@ const WorkRunReportSchema = dto(
   }),
 );
 
+/** One prompt worked by `cw work`: what was typed, whether its session ended
+ *  with no error, and its last message (CORE-FR-255). */
+const PromptRunReportSchema = dto(
+  "PromptRunReport",
+  z.object({
+    prompt: z.string(),
+    isDone: z.boolean(),
+    lastMessageText: z.string(),
+  }),
+);
+
 /** Every schema of this module's DTOs, under its name — the name it carries
  *  as `type` — in alphabetical order. */
 export const RuntimeDTOs = groupByType(
@@ -183,6 +194,7 @@ export const RuntimeDTOs = groupByType(
   EvalRunReportSchema,
   MainContextSchema,
   MainContextLoadSchema,
+  PromptRunReportSchema,
   SensorRunOutcomeSchema,
   SessionReviewOutcomeSchema,
   SessionSummarySchema,
@@ -198,6 +210,7 @@ export namespace RuntimeDTOs {
   export type EvalRunReport = z.infer<typeof RuntimeDTOs.EvalRunReport>;
   export type MainContext = z.infer<typeof RuntimeDTOs.MainContext>;
   export type MainContextLoad = z.infer<typeof RuntimeDTOs.MainContextLoad>;
+  export type PromptRunReport = z.infer<typeof RuntimeDTOs.PromptRunReport>;
   export type SensorRunOutcome = z.infer<typeof RuntimeDTOs.SensorRunOutcome>;
   export type SessionReviewOutcome = z.infer<typeof RuntimeDTOs.SessionReviewOutcome>;
   export type SessionSummary = z.infer<typeof RuntimeDTOs.SessionSummary>;

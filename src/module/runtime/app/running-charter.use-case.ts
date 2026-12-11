@@ -17,9 +17,6 @@ import {
   MissingEstimateFault,
   MissingMcpServersFault,
   MissingPlanFault,
-  MissingWorkBranchFault,
-  MissingWorkPlaybookFault,
-  NoReadyStoryFault,
   RefusedMcpCredentialFault,
   UnchosenExactCountAgentFault,
   UnknownToolFault,
@@ -30,8 +27,9 @@ import { SensorAnswer, SensorAnswers } from "../domain/models/sensor/sensor-answ
 import { SessionAnalysisFactory } from "../domain/models/session/session-analysis.factory.js";
 import type { SessionAnalysisSummary } from "../domain/models/session/session-analysis-summary.js";
 import { SessionSpanFactory } from "../domain/models/session/session-span.factory.js";
+import { UsageRetryPolicy } from "../domain/models/work/usage-retry-policy.js";
 import { WorkPlanFactory } from "../domain/models/work/work-plan.factory.js";
-import type { WorkPlan } from "../domain/models/work/work-plan.js";
+import { WorkPlan } from "../domain/models/work/work-plan.js";
 import { WorkRun } from "../domain/models/work/work-run.js";
 import { EvaluationAgentService } from "../domain/services/evaluation-agent.service.js";
 import type { ForRunningCharter, RuntimeSettings } from "./port/in/running-charter.port.js";
@@ -39,9 +37,12 @@ import { RuntimeDTOs } from "./port/in/runtime.dto.js";
 import type { ForKeepingWorktrees } from "./port/out/keeping-worktrees.port.js";
 import type { ForLoadingSessionAnalysis } from "./port/out/loading-session-analysis.port.js";
 import { type ForLoadingWorkPlans, type RawWorkPlan, UnreadableFileFault } from "./port/out/loading-work-plans.port.js";
-import { AdapterFault, type ForReadingGitHistory } from "./port/out/reading-git-history.port.js";
 import type { ForCheckingAgentCli, ForRunningAgentCli, PromptUsage } from "./port/out/running-agent-cli.port.js";
-import type { AgentSessionEnd, ForRunningAgentSessions } from "./port/out/running-agent-sessions.port.js";
+import {
+  AdapterFault,
+  type AgentSessionEnd,
+  type ForRunningAgentSessions,
+} from "./port/out/running-agent-sessions.port.js";
 import type { ForRunningPromptfoo, PromptfooAssertion } from "./port/out/running-promptfoo.port.js";
 import type { ForRunningShellCommands } from "./port/out/running-shell-commands.port.js";
 
@@ -62,7 +63,7 @@ const CONNECT_TIMEOUT_MS = 10_000;
  * it is handed when it is composed (CORE-FR-231).
  */
 export class RunningCharter extends ApplicationService implements ForRunningCharter {
-  readonly #charterAuthoringApp: Pick<ForAuthoringCharter, "getAccessToken" | "listEvalSuites" | "explainPrimitive">;
+  readonly #charterAuthoringApp: Pick<ForAuthoringCharter, "getAccessToken" | "listEvalSuites">;
   readonly #charterBuildingApp: ForBuildingCharter;
   readonly #fileReader: ForReadingFiles;
   readonly #agentCliByProvider: Readonly<Partial<Record<AgentProviderName, ForCheckingAgentCli | ForRunningAgentCli>>>;
@@ -70,7 +71,6 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
   readonly #worktreeKeeper: ForKeepingWorktrees;
   readonly #promptfooRunner: ForRunningPromptfoo;
   readonly #agentSessionRunner: ForRunningAgentSessions;
-  readonly #gitHistoryReader: ForReadingGitHistory;
   readonly #workPlanRepository: ForLoadingWorkPlans;
   readonly #sessionAnalysisRepository: ForLoadingSessionAnalysis;
   readonly #clock: ForTellingTime;
@@ -80,7 +80,7 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
   constructor(
     /** Charter authoring's application: the developer's token to an mcp
      *  origin, renewed where it has expired, and the evaluation files kept. */
-    charterAuthoringApp: Pick<ForAuthoringCharter, "getAccessToken" | "listEvalSuites" | "explainPrimitive">,
+    charterAuthoringApp: Pick<ForAuthoringCharter, "getAccessToken" | "listEvalSuites">,
     /** Charter projecting's application: what the last build laid, a build
      *  into a working copy, and the evaluation cases. */
     charterBuildingApp: ForBuildingCharter,
@@ -100,13 +100,10 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
     /** What runs and grades every evaluation case (EVAL-FR-020). */
     promptfooRunner: ForRunningPromptfoo,
     /** Claude Code's own command line, run as a whole working session per
-     *  story of a plan worked (CORE-FR-248). */
+     *  story of a plan worked, or for one prompt (CORE-FR-248,
+     *  CORE-FR-255). */
     agentSessionRunner: ForRunningAgentSessions,
-    /** The branches' history, which tells a story's commit landed
-     *  (CORE-FR-250). */
-    gitHistoryReader: ForReadingGitHistory,
-    /** Where the plans of a spec folder are read, each story's status off its
-     *  spec (CORE-FR-250). */
+    /** Where the plans `cw work` works are read (CORE-FR-250). */
     workPlanRepository: ForLoadingWorkPlans,
     /** Where the logs of the sessions kept on this machine are read: where
      *  this repository and the developer's home are is its alone (CORE-FR-218). */
@@ -132,7 +129,6 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
     this.#worktreeKeeper = worktreeKeeper;
     this.#promptfooRunner = promptfooRunner;
     this.#agentSessionRunner = agentSessionRunner;
-    this.#gitHistoryReader = gitHistoryReader;
     this.#workPlanRepository = workPlanRepository;
     this.#sessionAnalysisRepository = sessionAnalysisRepository;
     this.#clock = clock;
@@ -485,113 +481,66 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
     });
   }
 
-  async runPlanStories(
-    planPath: string,
-  ): Promise<RuntimeDTOs.WorkRunReport | FaultDTOs.FaultsByFile | FaultDTOs.Fault> {
-    return this.answerWithFaultDTO("RunningCharter.runPlanStories", async () => {
-      const workPlan = await this.#loadWorkPlan(planPath);
-      for (const playbookId of ["sdd-implement", "sdd-finish"]) {
-        const explanationDTO = await this.#charterAuthoringApp.explainPrimitive(playbookId);
-        if (explanationDTO.type === "ExplanationOutcome") continue;
-        // A charter with faults, or one that cannot be read, is answered as it is.
-        if (explanationDTO.type !== "Fault" || explanationDTO.data.name !== "UnknownIdFault") return explanationDTO;
-        throw new MissingWorkPlaybookFault(
-          `The charter holds no /${playbookId}, which each session of "cw work" runs.`,
-          'Pull the sdd charter with "cw charter pull", build, and run this again.',
-          { internal: false },
-        );
-      }
+  async runWork(
+    planOrPrompt: string,
+  ): Promise<RuntimeDTOs.WorkRunReport | RuntimeDTOs.PromptRunReport | FaultDTOs.Fault> {
+    return this.answerWithFaultDTO("RunningCharter.runWork", async () => {
+      const usageRetryPolicy = UsageRetryPolicy.of(this.#runtimeSettings.usageRetryIntervalMs);
+      // A JSON file there is a plan; anything else is a prompt (CORE-FR-258).
+      const planPath = planOrPrompt.replace(/^\.\//, "");
+      const workPlan = planPath.endsWith(".json") ? await this.#loadWorkPlan(planPath) : undefined;
       if (!(await this.#agentSessionRunner.isInstalled()))
         throw new MissingAgentCliFault(
           `"cw work" runs Claude Code's own command line, and it is not installed here.`,
           'Install Claude Code, sign in with "claude", and run this again.',
           { internal: false },
         );
-      const startBranchName = await this.#gitHistoryReader.readCurrentBranchName();
-      if (startBranchName === undefined)
-        throw new MissingWorkBranchFault(
-          "No branch is checked out here, so a story's commit has nowhere to land.",
-          "Check out the phase branch, and run this again.",
-          { internal: false },
+      if (workPlan === undefined) {
+        // One prompt, as typed, in one session, to its end (CORE-FR-255).
+        const agentSessionEnd = await this.#runAgentSessionPastUsageLimits(
+          planOrPrompt,
+          usageRetryPolicy,
+          (usageWaitText) => this.progressReporter.reportProgress(`The prompt ${usageWaitText}\n`),
         );
-      if (!workPlan.isEveryStoryMarkedDone && workPlan.findReadyStory() === undefined)
-        throw new NoReadyStoryFault(
-          `No story of ${planPath} that is not done can be built: each waits on one that is not done.`,
-          'Run "/sdd-status" to see what each waits on.',
-          { internal: false },
-        );
-      // What the branch held before the run: a commit landed on it since,
-      // whose subject names a story's id, lands that story; a commit
-      // left on any other branch, a story branch among them, does not
-      // (CORE-FR-250).
-      const startCommitId = await this.#gitHistoryReader.readHeadCommitId(startBranchName);
-      const workRun = new WorkRun(
-        workPlan,
-        startBranchName,
-        this.#runtimeSettings.usageRetryIntervalMs ?? WorkRun.defaultUsageRetryIntervalMs,
-      );
+        const isPromptDone = agentSessionEnd.hasEndedInError !== true;
+        // A prompt's session ended in error is a stop, said as one (CORE-FR-260).
+        if (!isPromptDone) this.progressReporter.reportProgress("The prompt stopped\n");
+        return RuntimeDTOs.PromptRunReport.of({
+          prompt: planOrPrompt,
+          isDone: isPromptDone,
+          lastMessageText: agentSessionEnd.lastMessageText,
+        });
+      }
+      const workRun = new WorkRun(workPlan);
       // One line each time a story is done, stops, or waits for usage,
       // naming it and how many of the plan are done (CORE-FR-260).
       const reportWorkLine = (storyId: string, storyEventText: string) =>
         this.progressReporter.reportProgress(
           `${storyId} ${storyEventText} · ${workRun.doneStoryIds.length} of ${workRun.workPlan.stories.length} stories done\n`,
         );
-      // One fresh session at a time, until every story is done or one stops
-      // the run (CORE-FR-248, CORE-FR-252). A session ends only once every
-      // subagent it started has stopped too, so its story is checked no
-      // sooner (CORE-FR-249).
-      for (let readyStory = workRun.findNextStory(); readyStory !== undefined; readyStory = workRun.findNextStory()) {
-        const readyStoryId = readyStory.id;
+      // One fresh session at a time, on the prompt of the first story not
+      // done, until every story is done or one stops the run (CORE-FR-248,
+      // CORE-FR-252). A session ends only once every subagent it started has
+      // stopped too, so the plan is read again no sooner (CORE-FR-249).
+      for (let nextStory = workRun.findNextStory(); nextStory !== undefined; nextStory = workRun.findNextStory()) {
+        const givenStory = nextStory;
         const previouslyDoneStoryIds = workRun.doneStoryIds;
-        const nobodyAnswersLines = [
-          "Nobody will answer you in this session, and nobody reads it while it runs.",
-          "Work as /sdd-implement's **User gate disabled** says, whatever the manifest answers for **User gate**.",
-          "Take every gate as accepted, and settle every q by its recommendation, writing what you chose to the story's handoff note.",
-        ];
-        const storyPrompt = [
-          ...nobodyAnswersLines,
-          `Run /sdd-implement ${readyStoryId}, then /sdd-finish. Stop once the story is finished.`,
-        ].join("\n");
         let agentSessionEnd: AgentSessionEnd;
-        let landedCommitSubjects: readonly string[];
         let sessionWorkPlan: WorkPlan;
         try {
-          agentSessionEnd = await this.#agentSessionRunner.runAgentSession(storyPrompt);
-          // The usage run out stops no story: the run waits, as long as it
-          // takes, till it comes back — the time the limit named, else
-          // trying again at intervals — then resumes that same session, or
-          // starts a fresh one for the story where it is gone (CORE-FR-259).
-          while (agentSessionEnd.usageLimit !== undefined) {
-            const { resetsAt } = agentSessionEnd.usageLimit;
-            const usageRetryMoment = workRun.usageRetryMomentOf(resetsAt, this.#clock.tellTime());
-            const usageRetryIsoText = usageRetryMoment.toISOString();
-            const usageRetryText = `${usageRetryIsoText.slice(0, 10)} ${usageRetryIsoText.slice(11, 19)} UTC`;
-            reportWorkLine(
-              readyStoryId,
-              resetsAt !== undefined && usageRetryMoment.getTime() === resetsAt.getTime()
-                ? `waits for usage till ${usageRetryText}`
-                : resetsAt === undefined
-                  ? `waits for usage, which named no time: trying again at ${usageRetryText}`
-                  : `waits for usage, whose time has passed: trying again at ${usageRetryText}`,
-            );
-            await this.#agentSessionRunner.waitForUsage(usageRetryMoment);
-            const resumedAgentSessionEnd = await this.#agentSessionRunner.resumeAgentSession(
-              agentSessionEnd.sessionId,
-              [
-                "Your Claude usage has come back.",
-                ...nobodyAnswersLines,
-                `Go on with ${readyStoryId} from where its handoff note says it stopped, and do again nothing already committed; then /sdd-finish. Stop once the story is finished.`,
-              ].join("\n"),
-            );
-            agentSessionEnd = resumedAgentSessionEnd.isSessionGone
-              ? await this.#agentSessionRunner.runAgentSession(storyPrompt)
-              : resumedAgentSessionEnd;
-          }
-          // A branch with no commit before the run holds only what landed since.
-          landedCommitSubjects = await this.#gitHistoryReader.listCommitSubjectsSince(startBranchName, startCommitId);
-          sessionWorkPlan = await this.#loadWorkPlan(planPath);
+          agentSessionEnd = await this.#runAgentSessionPastUsageLimits(
+            givenStory.prompt,
+            usageRetryPolicy,
+            (usageWaitText) => reportWorkLine(givenStory.id, usageWaitText),
+          );
+          const reloadedWorkPlan = await this.#loadWorkPlan(planPath);
+          if (reloadedWorkPlan === undefined)
+            throw new MissingPlanFault(`${planPath} is no longer there.`, "Put the plan back, and run this again.", {
+              internal: false,
+            });
+          sessionWorkPlan = reloadedWorkPlan;
         } catch (raisedValue) {
-          // Claude Code or git failing mid-run, or a session leaving the plan
+          // Claude Code failing mid-run, or a session leaving the plan
           // unreadable or gone, stops the run at this story; the stories done
           // before it are still answered (CORE-FR-252, CORE-FR-253).
           if (
@@ -604,18 +553,17 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
             throw raisedValue;
           // An internal fault is logged, and said in the system's own words
           // (SDK-FR-017, SDK-FR-018).
-          this.reportInternalFault("RunningCharter.runPlanStories", raisedValue);
+          this.reportInternalFault("RunningCharter.runWork", raisedValue);
           workRun.stopAtStory(
-            readyStoryId,
+            givenStory,
             raisedValue.internal ? this.internalFaultDTO.data.message : raisedValue.message,
           );
           break;
         }
-        workRun.checkSessionEnd(sessionWorkPlan, readyStoryId, landedCommitSubjects, agentSessionEnd.lastMessageText);
+        workRun.checkSessionEnd(sessionWorkPlan, givenStory, agentSessionEnd.lastMessageText);
         for (const doneStoryId of workRun.doneStoryIds)
           if (!previouslyDoneStoryIds.includes(doneStoryId)) reportWorkLine(doneStoryId, "done");
       }
-      workRun.stopWhereNoStoryIsReady();
       if (workRun.stoppedStory !== undefined) reportWorkLine(workRun.stoppedStory.id, "stopped");
       const stoppedStoryOutOfPlan = workRun.stoppedStoryOutOfPlan;
       return RuntimeDTOs.WorkRunReport.of({
@@ -645,27 +593,62 @@ export class RunningCharter extends ApplicationService implements ForRunningChar
     });
   }
 
-  /** The plan at this path, each story's status as its spec marks it now. */
-  async #loadWorkPlan(planPath: string): Promise<WorkPlan> {
+  /**
+   * One fresh session on this prompt, to its end. The usage run out stops
+   * nothing: it is waited out, as long as it takes, till it comes back — the
+   * time the limit named, else trying again at intervals, each wait told to
+   * `reportUsageWait` — then that same session is resumed, told only that the
+   * usage is back, or a fresh one started on the same prompt where it is
+   * gone (CORE-FR-259).
+   */
+  async #runAgentSessionPastUsageLimits(
+    prompt: string,
+    usageRetryPolicy: UsageRetryPolicy,
+    reportUsageWait: (usageWaitText: string) => void,
+  ): Promise<AgentSessionEnd> {
+    let agentSessionEnd = await this.#agentSessionRunner.runAgentSession(prompt);
+    while (agentSessionEnd.usageLimit !== undefined) {
+      const { resetsAt } = agentSessionEnd.usageLimit;
+      const usageRetryMoment = usageRetryPolicy.retryMomentOf(resetsAt, this.#clock.tellTime());
+      const usageRetryIsoText = usageRetryMoment.toISOString();
+      const usageRetryText = `${usageRetryIsoText.slice(0, 10)} ${usageRetryIsoText.slice(11, 19)} UTC`;
+      reportUsageWait(
+        resetsAt !== undefined && usageRetryMoment.getTime() === resetsAt.getTime()
+          ? `waits for usage till ${usageRetryText}`
+          : resetsAt === undefined
+            ? `waits for usage, which named no time: trying again at ${usageRetryText}`
+            : `waits for usage, whose time has passed: trying again at ${usageRetryText}`,
+      );
+      await this.#agentSessionRunner.waitForUsage(usageRetryMoment);
+      const resumedAgentSessionEnd = await this.#agentSessionRunner.resumeAgentSession(
+        agentSessionEnd.sessionId,
+        "Your Claude usage has come back. Go on from where you stopped.",
+      );
+      agentSessionEnd = resumedAgentSessionEnd.isSessionGone
+        ? await this.#agentSessionRunner.runAgentSession(prompt)
+        : resumedAgentSessionEnd;
+    }
+    return agentSessionEnd;
+  }
+
+  /** The plan at this path as it stands now; none where no file is there
+   *  (CORE-FR-258). */
+  async #loadWorkPlan(planPath: string): Promise<WorkPlan | undefined> {
     let rawWorkPlan: RawWorkPlan | undefined;
     try {
       rawWorkPlan = await this.#workPlanRepository.loadWorkPlan(planPath);
     } catch (raisedValue) {
-      // A folder, or a file not readable, named where the plan or a spec
-      // beside it should be is the person's to fix, so it is refused naming
-      // the file that could not be read (CORE-FR-254).
+      // A folder, or a file not readable, named where the plan should be is
+      // the person's to fix, so it is refused naming the file that could not
+      // be read (CORE-FR-254).
       if (!(raisedValue instanceof UnreadableFileFault)) throw raisedValue;
       throw new UnreadablePlanFault(
         `${planPath} cannot be read as a plan: ${raisedValue.message}`,
-        "Name the plan.json of a spec folder.",
+        `Name a JSON file you can read, not a folder, written as ${WorkPlan.exampleText}`,
         { internal: false, cause: raisedValue },
       );
     }
-    if (rawWorkPlan === undefined)
-      throw new MissingPlanFault(`${planPath} is not there.`, "Name the plan.json of a spec folder.", {
-        internal: false,
-      });
-    return WorkPlanFactory.create(planPath, rawWorkPlan.planText, rawWorkPlan.specTexts);
+    return rawWorkPlan === undefined ? undefined : WorkPlanFactory.create(planPath, rawWorkPlan.planText);
   }
 
   /**

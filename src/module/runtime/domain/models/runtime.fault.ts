@@ -66,14 +66,3 @@ export class UnreadablePlanFault extends DomainFault {}
  *  whole number of milliseconds above 0 and at most a day: the engine's own
  *  fault (CORE-FR-259). */
 export class InvalidUsageRetryIntervalFault extends DomainFault {}
-
-/** A plan worked in a repository whose charter holds no `/sdd-implement` or
- *  no `/sdd-finish` (CORE-FR-254). */
-export class MissingWorkPlaybookFault extends ApplicationFault {}
-
-/** A plan with stories not done of which none can be built (CORE-FR-254). */
-export class NoReadyStoryFault extends ApplicationFault {}
-
-/** A plan worked where no branch is checked out to land its stories on
- *  (CORE-FR-254). */
-export class MissingWorkBranchFault extends ApplicationFault {}

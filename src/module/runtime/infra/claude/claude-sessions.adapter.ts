@@ -31,7 +31,8 @@ interface StreamedRateLimitInfo {
 
 /**
  * DRIVEN ADAPTER: Claude Code's own command line, `claude -p`, run in the
- * repository as one working session, on whatever `claude` is signed in with.
+ * folder `cw work` runs in as one working session, on whatever `claude` is
+ * signed in with.
  *
  * Every tool runs with no one asked (`bypassPermissions`); the repository's
  * own hooks still run, and a sensor refusing a call still refuses it, but
@@ -49,7 +50,7 @@ export class ClaudeSessions extends AgentCli implements ForRunningAgentSessions 
   readonly #repoFolder: FolderURL;
 
   constructor(
-    /** The repository each session runs in: refused here unless it names a
+    /** The folder each session runs in: refused here unless it names a
      *  folder (SDK-FR-010). */
     repoFolder: URL,
   ) {
@@ -177,6 +178,7 @@ export class ClaudeSessions extends AgentCli implements ForRunningAgentSessions 
       sessionId: typeof resultMessage?.session_id === "string" ? resultMessage.session_id : sessionId,
       lastMessageText:
         resultText ?? (exitCode === 0 ? "" : `"claude -p" stopped with status ${exitCode}: ${stderrText.trim()}`),
+      ...(isErrorEnd ? { hasEndedInError: true } : {}),
       ...(isErrorEnd && !isSessionGone && rateLimitInfo?.status === "rejected"
         ? {
             usageLimit: typeof usageResetSeconds === "number" ? { resetsAt: new Date(usageResetSeconds * 1000) } : {},

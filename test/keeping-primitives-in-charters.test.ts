@@ -15,7 +15,6 @@ import { FileSessionAnalysisRepository } from "../src/module/runtime/infra/file-
 import { FileWorkPlanRepository } from "../src/module/runtime/infra/file-work-plan.repository.js";
 import { InMemoryAgentCli } from "../src/module/runtime/infra/in-memory/in-memory-agent-cli.adapter.js";
 import { InMemoryAgentSessions } from "../src/module/runtime/infra/in-memory/in-memory-agent-sessions.adapter.js";
-import { InMemoryGitHistory } from "../src/module/runtime/infra/in-memory/in-memory-git-history.adapter.js";
 import { InMemoryPromptfoo } from "../src/module/runtime/infra/in-memory/in-memory-promptfoo.adapter.js";
 import { InMemoryShellCommands } from "../src/module/runtime/infra/in-memory/in-memory-shell-commands.adapter.js";
 import { InMemoryWorktrees } from "../src/module/runtime/infra/in-memory/in-memory-worktrees.adapter.js";
@@ -67,7 +66,6 @@ function adaptersInMemory(files: Readonly<Record<string, string>>) {
     clock: new InMemoryClock(new Date("2026-11-18T00:00:00Z")),
     promptfooRunner: new InMemoryPromptfoo(),
     agentSessionRunner: new InMemoryAgentSessions(() => ({ lastMessageText: "" })),
-    gitHistoryReader: new InMemoryGitHistory(),
   };
 }
 
