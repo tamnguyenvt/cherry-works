@@ -4,7 +4,7 @@
   },
   "stories": [
     {
-      "id": "CORE Story 1",
+      "id": "CORE Story 1", "kind": "story", "epic": "core",
       "title": "Author a charter and put the agent under it",
       "status": "Done",
       "dependsOn": [],
@@ -14,7 +14,7 @@
       }
     },
     {
-      "id": "CORE Story 2",
+      "id": "CORE Story 2", "kind": "story", "epic": "core",
       "title": "Adopt shared governance without copying files",
       "status": "Done",
       "dependsOn": [
@@ -26,7 +26,7 @@
       }
     },
     {
-      "id": "CORE Story 3",
+      "id": "CORE Story 3", "kind": "story", "epic": "core",
       "title": "Trust the charter, and prove it in CI",
       "status": "Done",
       "dependsOn": [
@@ -38,7 +38,7 @@
       }
     },
     {
-      "id": "CORE Story 4",
+      "id": "CORE Story 4", "kind": "story", "epic": "core",
       "title": "Create a correctly-shaped primitive without looking anything up",
       "status": "Done",
       "dependsOn": [
@@ -50,7 +50,7 @@
       }
     },
     {
-      "id": "CORE Story 5",
+      "id": "CORE Story 5", "kind": "story", "epic": "core",
       "title": "See what the charter holds and why each rule comes up",
       "status": "Done",
       "dependsOn": [
@@ -62,7 +62,7 @@
       }
     },
     {
-      "id": "CORE Story 6",
+      "id": "CORE Story 6", "kind": "story", "epic": "core",
       "title": "Author, edit and delete a primitive without looking anything up",
       "status": "Done",
       "dependsOn": [
@@ -74,7 +74,7 @@
       }
     },
     {
-      "id": "CORE Story 7",
+      "id": "CORE Story 7", "kind": "story", "epic": "core",
       "title": "Build, preview and check the repository's health",
       "status": "Done",
       "dependsOn": [
@@ -86,7 +86,7 @@
       }
     },
     {
-      "id": "CORE Story 8",
+      "id": "CORE Story 8", "kind": "story", "epic": "core",
       "title": "Install, see and remove charters from a charter source",
       "status": "Done",
       "dependsOn": [
@@ -99,7 +99,7 @@
       }
     },
     {
-      "id": "CORE Story 9",
+      "id": "CORE Story 9", "kind": "story", "epic": "core",
       "title": "Write, run and correct the self-regression tests",
       "status": "Done",
       "dependsOn": [
@@ -112,7 +112,7 @@
       }
     },
     {
-      "id": "CORE Story 10",
+      "id": "CORE Story 10", "kind": "story", "epic": "core",
       "title": "Write a primitive with no terminal to answer at",
       "status": "Done",
       "dependsOn": [
@@ -124,7 +124,7 @@
       }
     },
     {
-      "id": "CORE Story 11",
+      "id": "CORE Story 11", "kind": "story", "epic": "core",
       "title": "Ask a kind what it requires, rather than being told",
       "status": "Done",
       "dependsOn": [
@@ -136,7 +136,7 @@
       }
     },
     {
-      "id": "CORE Story 12",
+      "id": "CORE Story 12", "kind": "story", "epic": "core",
       "title": "The instructions arrive with the engine, not with the repository",
       "status": "Done",
       "dependsOn": [
@@ -148,7 +148,7 @@
       }
     },
     {
-      "id": "CORE Story 13",
+      "id": "CORE Story 13", "kind": "story", "epic": "core",
       "title": "Install `cw` with one command and use it in any repository",
       "status": "Done",
       "dependsOn": [
@@ -160,7 +160,7 @@
       }
     },
     {
-      "id": "CORE Story 14",
+      "id": "CORE Story 14", "kind": "story", "epic": "core",
       "title": "Know which `cw` is running, and move to another",
       "status": "Done",
       "dependsOn": [
@@ -172,7 +172,7 @@
       }
     },
     {
-      "id": "CORE Story 15",
+      "id": "CORE Story 15", "kind": "story", "epic": "core",
       "title": "Publish a release that users can trust",
       "status": "Done",
       "dependsOn": [
@@ -184,7 +184,7 @@
       }
     },
     {
-      "id": "CORE Story 16",
+      "id": "CORE Story 16", "kind": "story", "epic": "core",
       "title": "Open every primitive as it was compiled",
       "status": "Done",
       "dependsOn": [
@@ -196,7 +196,7 @@
       }
     },
     {
-      "id": "CORE Story 17",
+      "id": "CORE Story 17", "kind": "story", "epic": "core",
       "title": "Declare where knowledge lives once, and point any primitive at it",
       "status": "Done",
       "dependsOn": [
@@ -208,7 +208,7 @@
       }
     },
     {
-      "id": "CORE Story 18",
+      "id": "CORE Story 18", "kind": "story", "epic": "core",
       "title": "Sign in to every mcp origin as yourself",
       "status": "Done",
       "dependsOn": [
@@ -220,7 +220,7 @@
       }
     },
     {
-      "id": "CORE Story 19",
+      "id": "CORE Story 19", "kind": "story", "epic": "core",
       "title": "Give the agent one server that reaches every mcp origin",
       "status": "Done",
       "dependsOn": [
@@ -232,7 +232,7 @@
       }
     },
     {
-      "id": "CORE Story 20",
+      "id": "CORE Story 20", "kind": "story", "epic": "core",
       "title": "Hold a subagent to the mcp origins it lists",
       "status": "Done",
       "dependsOn": [
@@ -244,7 +244,7 @@
       }
     },
     {
-      "id": "CORE Story 21",
+      "id": "CORE Story 21", "kind": "story", "epic": "core",
       "title": "Keep a script or a template in the charter, and get the file it is",
       "status": "Done",
       "dependsOn": [
@@ -256,7 +256,7 @@
       }
     },
     {
-      "id": "CORE Story 22",
+      "id": "CORE Story 22", "kind": "story", "epic": "core",
       "title": "Point any primitive at a script or a template by its id",
       "status": "Done",
       "dependsOn": [
@@ -268,7 +268,7 @@
       }
     },
     {
-      "id": "CORE Story 23",
+      "id": "CORE Story 23", "kind": "story", "epic": "core",
       "title": "Keep every primitive as a folder, with its index.md and its assets",
       "status": "Done",
       "dependsOn": [
@@ -280,7 +280,7 @@
       }
     },
     {
-      "id": "CORE Story 24",
+      "id": "CORE Story 24", "kind": "story", "epic": "core",
       "title": "Keep a script as real files, and say which one runs",
       "status": "Done",
       "dependsOn": [
@@ -292,7 +292,7 @@
       }
     },
     {
-      "id": "CORE Story 25",
+      "id": "CORE Story 25", "kind": "story", "epic": "core",
       "title": "Write each name as what its reader can use",
       "status": "Done",
       "dependsOn": [
@@ -305,7 +305,7 @@
       }
     },
     {
-      "id": "CORE Story 26",
+      "id": "CORE Story 26", "kind": "story", "epic": "core",
       "title": "Invoke a skill by its id alone",
       "status": "Done",
       "dependsOn": [
@@ -317,7 +317,7 @@
       }
     },
     {
-      "id": "CORE Story 27",
+      "id": "CORE Story 27", "kind": "story", "epic": "core",
       "title": "Name every primitive by its id alone",
       "status": "Done",
       "dependsOn": [
@@ -329,7 +329,7 @@
       }
     },
     {
-      "id": "CORE Story 28",
+      "id": "CORE Story 28", "kind": "story", "epic": "core",
       "title": "Keep a step skill out of the user's commands",
       "status": "Done",
       "dependsOn": [
@@ -341,7 +341,7 @@
       }
     },
     {
-      "id": "CORE Story 29",
+      "id": "CORE Story 29", "kind": "story", "epic": "core",
       "title": "Fire every sensor of a signal through one `cw` command",
       "status": "Done",
       "dependsOn": [
@@ -353,7 +353,7 @@
       }
     },
     {
-      "id": "CORE Story 30",
+      "id": "CORE Story 30", "kind": "story", "epic": "core",
       "title": "Install each charter under a name of its own",
       "status": "Done",
       "dependsOn": [
@@ -365,7 +365,7 @@
       }
     },
     {
-      "id": "CORE Story 31",
+      "id": "CORE Story 31", "kind": "story", "epic": "core",
       "title": "Keep a skill out of the agent's own reach",
       "status": "Done",
       "dependsOn": [
@@ -377,7 +377,7 @@
       }
     },
     {
-      "id": "CORE Story 33",
+      "id": "CORE Story 33", "kind": "story", "epic": "core",
       "title": "Pick charters from a source that gathers many",
       "status": "Done",
       "dependsOn": [
@@ -390,7 +390,7 @@
       }
     },
     {
-      "id": "CORE Story 34",
+      "id": "CORE Story 34", "kind": "story", "epic": "core",
       "title": "Fork a charter into the repository as its own",
       "status": "Done",
       "dependsOn": [
@@ -402,7 +402,7 @@
       }
     },
     {
-      "id": "EVAL Story 1",
+      "id": "EVAL Story 1", "kind": "story", "epic": "eval",
       "title": "See what the charter loads into the agent's context",
       "status": "Done",
       "dependsOn": [
@@ -414,7 +414,7 @@
       }
     },
     {
-      "id": "EVAL Story 2",
+      "id": "EVAL Story 2", "kind": "story", "epic": "eval",
       "title": "Be told what a session has used when the agent stops",
       "status": "Done",
       "dependsOn": [
@@ -426,7 +426,7 @@
       }
     },
     {
-      "id": "EVAL Story 3",
+      "id": "EVAL Story 3", "kind": "story", "epic": "eval",
       "title": "Read back the sessions kept",
       "status": "Done",
       "dependsOn": [
@@ -438,7 +438,7 @@
       }
     },
     {
-      "id": "EVAL Story 5",
+      "id": "EVAL Story 5", "kind": "story", "epic": "eval",
       "title": "Search tools rather than load them all into context",
       "status": "Done",
       "dependsOn": [
@@ -450,7 +450,7 @@
       }
     },
     {
-      "id": "EVAL Story 6",
+      "id": "EVAL Story 6", "kind": "story", "epic": "eval",
       "title": "Evaluate the charter against the real agent under promptfoo",
       "status": "Done",
       "dependsOn": [
@@ -462,7 +462,7 @@
       }
     },
     {
-      "id": "EVAL Story 7",
+      "id": "EVAL Story 7", "kind": "story", "epic": "eval",
       "title": "Evaluate with the agent named or chosen",
       "status": "Done",
       "dependsOn": [
@@ -474,7 +474,7 @@
       }
     },
     {
-      "id": "CORE Story 35",
+      "id": "CORE Story 35", "kind": "story", "epic": "core",
       "title": "Set a repository up anywhere, with or without git",
       "status": "Done",
       "dependsOn": [
@@ -486,7 +486,7 @@
       }
     },
     {
-      "id": "CORE Story 37",
+      "id": "CORE Story 37", "kind": "story", "epic": "core",
       "title": "Pull and remove a charter in any folder",
       "status": "Done",
       "dependsOn": [
@@ -498,7 +498,7 @@
       }
     },
     {
-      "id": "CORE Story 38",
+      "id": "CORE Story 38", "kind": "story", "epic": "core",
       "title": "Keep a binary asset whole",
       "status": "Done",
       "dependsOn": [
@@ -510,7 +510,7 @@
       }
     },
     {
-      "id": "SDK Story 1",
+      "id": "SDK Story 1", "kind": "story", "epic": "sdk",
       "title": "Keep a repository at any address",
       "status": "Done",
       "dependsOn": [
@@ -522,7 +522,7 @@
       }
     },
     {
-      "id": "SDK Story 2",
+      "id": "SDK Story 2", "kind": "story", "epic": "sdk",
       "title": "Import the engine from the package cw comes in",
       "status": "Done",
       "dependsOn": [
@@ -537,7 +537,7 @@
       }
     },
     {
-      "id": "SDK Story 3",
+      "id": "SDK Story 3", "kind": "story", "epic": "sdk",
       "title": "Author a charter with no disk and no git",
       "status": "Done",
       "dependsOn": [
@@ -549,7 +549,7 @@
       }
     },
     {
-      "id": "SDK Story 4",
+      "id": "SDK Story 4", "kind": "story", "epic": "sdk",
       "title": "Publish the engine with every release",
       "status": "Done",
       "dependsOn": [
@@ -562,7 +562,7 @@
       }
     },
     {
-      "id": "CORE Story 39",
+      "id": "CORE Story 39", "kind": "story", "epic": "core",
       "title": "Quality cross-check of CORE Story 35, CORE Story 37, CORE Story 38, SDK Story 1",
       "status": "Done",
       "dependsOn": [
@@ -577,7 +577,7 @@
       }
     },
     {
-      "id": "CORE Story 40",
+      "id": "CORE Story 40", "kind": "story", "epic": "core",
       "title": "Read one consistent account of the charter's behaviour",
       "status": "Done",
       "dependsOn": [
@@ -589,7 +589,7 @@
       }
     },
     {
-      "id": "CORE Story 41",
+      "id": "CORE Story 41", "kind": "story", "epic": "core",
       "title": "Trace every acceptance scenario to its requirement",
       "status": "Done",
       "dependsOn": [
@@ -601,7 +601,7 @@
       }
     },
     {
-      "id": "SDK Story 5",
+      "id": "SDK Story 5", "kind": "story", "epic": "sdk",
       "title": "Receive every use-case failure as a DTO",
       "status": "Done",
       "dependsOn": [
@@ -614,7 +614,7 @@
       }
     },
     {
-      "id": "CORE Story 42",
+      "id": "CORE Story 42", "kind": "story", "epic": "core",
       "title": "Keep the engine's architecture consistent with its charter",
       "status": "Done",
       "dependsOn": [
@@ -626,7 +626,7 @@
       }
     },
     {
-      "id": "SDK Story 6",
+      "id": "SDK Story 6", "kind": "story", "epic": "sdk",
       "title": "Know what to do after a failed publication",
       "status": "Done",
       "dependsOn": [
@@ -639,7 +639,7 @@
       }
     },
     {
-      "id": "SDK Story 7",
+      "id": "SDK Story 7", "kind": "story", "epic": "sdk",
       "title": "Read the release's conservative contract policy",
       "status": "Done",
       "dependsOn": [
@@ -652,7 +652,7 @@
       }
     },
     {
-      "id": "EVAL Story 8",
+      "id": "EVAL Story 8", "kind": "story", "epic": "eval",
       "title": "Prove the tokenizer accuracy",
       "status": "Done",
       "dependsOn": [
@@ -665,7 +665,7 @@
       }
     },
     {
-      "id": "CORE Story 44",
+      "id": "CORE Story 44", "kind": "story", "epic": "core",
       "title": "Keep a repository's state in a store of one's own",
       "status": "Done",
       "dependsOn": [
@@ -677,7 +677,7 @@
       }
     },
     {
-      "id": "CORE Story 45",
+      "id": "CORE Story 45", "kind": "story", "epic": "core",
       "title": "Find each rule of the engine beside the value it is about",
       "status": "Done",
       "dependsOn": [
@@ -689,7 +689,7 @@
       }
     },
     {
-      "id": "CORE Story 46",
+      "id": "CORE Story 46", "kind": "story", "epic": "core",
       "title": "Set the engine up with no address of the machine",
       "status": "Done",
       "dependsOn": [
@@ -701,7 +701,7 @@
       }
     },
     {
-      "id": "CORE Story 47",
+      "id": "CORE Story 47", "kind": "story", "epic": "core",
       "title": "Keep a charter in any layout and hand it over by layer and kind",
       "status": "Done",
       "dependsOn": [
@@ -713,7 +713,7 @@
       }
     },
     {
-      "id": "CORE Story 49",
+      "id": "CORE Story 49", "kind": "story", "epic": "core",
       "title": "Get answers made for the caller",
       "status": "Done",
       "dependsOn": [
@@ -725,7 +725,7 @@
       }
     },
     {
-      "id": "CORE Story 48",
+      "id": "CORE Story 48", "kind": "story", "epic": "core",
       "title": "Decide where a compiled charter lands for each agent",
       "status": "Done",
       "dependsOn": [
@@ -738,7 +738,7 @@
       }
     },
     {
-      "id": "CORE Story 52",
+      "id": "CORE Story 52", "kind": "story", "epic": "core",
       "title": "Replace any store or runner, and find the workspace in three parts",
       "status": "Done",
       "dependsOn": [
@@ -752,7 +752,7 @@
       }
     },
     {
-      "id": "CORE Story 43",
+      "id": "CORE Story 43", "kind": "story", "epic": "core",
       "title": "Quality cross-check of CORE Story 40, CORE Story 41, SDK Story 5, CORE Story 42, SDK Story 6",
       "status": "Done",
       "dependsOn": [
@@ -768,7 +768,7 @@
       }
     },
     {
-      "id": "SDK Story 8",
+      "id": "SDK Story 8", "kind": "story", "epic": "sdk",
       "title": "Compose the engine anywhere, from cw's own adapters and one's own",
       "status": "Done",
       "dependsOn": [
@@ -780,7 +780,7 @@
       }
     },
     {
-      "id": "CORE Story 53",
+      "id": "CORE Story 53", "kind": "story", "epic": "core",
       "title": "Keep the whole engine to its naming and fault guides",
       "status": "Done",
       "dependsOn": [
@@ -792,7 +792,7 @@
       }
     },
     {
-      "id": "SDK Story 10",
+      "id": "SDK Story 10", "kind": "story", "epic": "sdk",
       "title": "Trust the evidence of every rewritten Done story",
       "status": "Done",
       "dependsOn": [
@@ -805,7 +805,7 @@
       }
     },
     {
-      "id": "CORE Story 56",
+      "id": "CORE Story 56", "kind": "story", "epic": "core",
       "title": "Prove by running what no test runs yet",
       "status": "Done",
       "dependsOn": [
@@ -818,7 +818,7 @@
       }
     },
     {
-      "id": "EVAL Story 9",
+      "id": "EVAL Story 9", "kind": "story", "epic": "eval",
       "title": "Measure the tokenizer accuracy again after the workspace moved",
       "status": "Done",
       "dependsOn": [
@@ -830,7 +830,7 @@
       }
     },
     {
-      "id": "CORE Story 55",
+      "id": "CORE Story 55", "kind": "story", "epic": "core",
       "title": "Quality cross-check of SDK Story 8, CORE Story 53, SDK Story 10, CORE Story 56, EVAL Story 9",
       "status": "Done",
       "dependsOn": [
@@ -846,7 +846,7 @@
       }
     },
     {
-      "id": "CORE Story 57",
+      "id": "CORE Story 57", "kind": "story", "epic": "core",
       "title": "Read every value of the charter's rules by what it holds",
       "status": "Done",
       "dependsOn": [],
@@ -856,7 +856,7 @@
       }
     },
     {
-      "id": "CORE Story 69",
+      "id": "CORE Story 69", "kind": "story", "epic": "core",
       "title": "Find authoring and running apart among `cw`'s commands",
       "status": "Done",
       "dependsOn": [],
@@ -866,7 +866,7 @@
       }
     },
     {
-      "id": "CORE Story 70",
+      "id": "CORE Story 70", "kind": "story", "epic": "core",
       "title": "Mention another primitive by typing `[[` in the portal",
       "status": "Done",
       "dependsOn": [],
@@ -876,7 +876,7 @@
       }
     },
     {
-      "id": "CORE Story 67",
+      "id": "CORE Story 67", "kind": "story", "epic": "core",
       "title": "Read every answer of `cw` laid out, in colour at a terminal",
       "status": "Done",
       "dependsOn": [
@@ -888,7 +888,7 @@
       }
     },
     {
-      "id": "CORE Story 68",
+      "id": "CORE Story 68", "kind": "story", "epic": "core",
       "title": "Read any answer of `cw` as data with `--json`",
       "status": "Done",
       "dependsOn": [
@@ -900,7 +900,7 @@
       }
     },
     {
-      "id": "CORE Story 71",
+      "id": "CORE Story 71", "kind": "story", "epic": "core",
       "title": "Quality cross-check of CORE Story 57, CORE Story 67, CORE Story 68, CORE Story 69, CORE Story 70",
       "status": "Done",
       "dependsOn": [
@@ -916,7 +916,7 @@
       }
     },
     {
-      "id": "CORE Story 72",
+      "id": "CORE Story 72", "kind": "story", "epic": "core",
       "title": "Read the charter grouped by kind in `cw list`",
       "status": "Done",
       "dependsOn": [
@@ -928,7 +928,7 @@
       }
     },
     {
-      "id": "VENDOR Story 3",
+      "id": "VENDOR Story 3", "kind": "story", "epic": "vendor",
       "title": "Keep, author, install and test charters in the charter root",
       "status": "Done",
       "dependsOn": [],
@@ -938,7 +938,7 @@
       }
     },
     {
-      "id": "VENDOR Story 6",
+      "id": "VENDOR Story 6", "kind": "story", "epic": "vendor",
       "title": "Pull a charter from its source with `cw charter pull`",
       "status": "Done",
       "dependsOn": [
@@ -950,7 +950,7 @@
       }
     },
     {
-      "id": "VENDOR Story 7",
+      "id": "VENDOR Story 7", "kind": "story", "epic": "vendor",
       "title": "See, create, update and remove charters with `cw charter`",
       "status": "Done",
       "dependsOn": [
@@ -962,7 +962,7 @@
       }
     },
     {
-      "id": "VENDOR Story 2",
+      "id": "VENDOR Story 2", "kind": "story", "epic": "vendor",
       "title": "Release the charters with `/charter-release`",
       "status": "Done",
       "dependsOn": [
@@ -974,7 +974,7 @@
       }
     },
     {
-      "id": "VENDOR Story 1",
+      "id": "VENDOR Story 1", "kind": "story", "epic": "vendor",
       "title": "Set a repository releasing charters up in an empty folder",
       "status": "Done",
       "dependsOn": [
@@ -987,7 +987,7 @@
       }
     },
     {
-      "id": "VENDOR Story 5",
+      "id": "VENDOR Story 5", "kind": "story", "epic": "vendor",
       "title": "Quality cross-check of CORE Story 72, VENDOR Story 1, VENDOR Story 2, VENDOR Story 3",
       "status": "Done",
       "dependsOn": [
@@ -1002,7 +1002,7 @@
       }
     },
     {
-      "id": "VENDOR Story 8",
+      "id": "VENDOR Story 8", "kind": "story", "epic": "vendor",
       "title": "Release charters from any repository with `/charter-release`",
       "status": "Done",
       "dependsOn": [
@@ -1017,7 +1017,7 @@
       }
     },
     {
-      "id": "CORE Story 73",
+      "id": "CORE Story 73", "kind": "story", "epic": "core",
       "title": "Work every story of a plan to the end with `cw work`",
       "status": "Done",
       "dependsOn": [],
@@ -1027,7 +1027,7 @@
       }
     },
     {
-      "id": "CORE Story 75",
+      "id": "CORE Story 75", "kind": "story", "epic": "core",
       "title": "Wait out a Claude usage limit and go on where the work stopped",
       "status": "Done",
       "dependsOn": [
@@ -1039,7 +1039,7 @@
       }
     },
     {
-      "id": "CORE Story 74",
+      "id": "CORE Story 74", "kind": "story", "epic": "core",
       "title": "Work one prompt to the end with `cw work`",
       "status": "Done",
       "dependsOn": [
@@ -1051,7 +1051,7 @@
       }
     },
     {
-      "id": "CORE Story 76",
+      "id": "CORE Story 76", "kind": "story", "epic": "core",
       "title": "Work a plan by its one implement command with `cw work`",
       "status": "Done",
       "dependsOn": [
@@ -1063,7 +1063,7 @@
       }
     },
     {
-      "id": "CORE Story 77",
+      "id": "CORE Story 77", "kind": "story", "epic": "core",
       "title": "Say each session `cw work` starts or resumes, as it starts",
       "status": "Done",
       "dependsOn": [
